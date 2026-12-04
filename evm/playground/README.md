@@ -232,7 +232,19 @@ The project entries on `/projects` come from [`projects.json`](projects.json) an
 
 The browser stores settings and simulated purchases in its own `localStorage` under `pulse-core-playground/v1`. No scenario history is saved by the server. Each `initialize`, selected `quote`, and `advance` input is forwarded to the Sepolia RPC for a read-only call, so those individual inputs leave the device even though the history stays local. The chart uses the same integer rule locally for smooth scrubbing and checks the selected ask against the deployed contract. No wallet, payment, mint, transaction, or real auction state is involved. “Start again” replaces the saved sequence with a fresh one.
 
-### Optional statistics (bounded automatic-pilot candidate)
+### Optional statistics and private OPS exclusion
+
+The currently served Cloudflare release permits guarded Projects-only page-load
+and visit collection, approved November 6. The November 12 local M7 candidate
+removes public measurement controls while starting the unchanged guarded
+controller independently of those controls. Publication and deployment remain
+pending. The root checkout still contains older GA4 code; this candidate is based
+on `c8b7a6f2894e7f3ab0910643f007579325aae97a`, matched to inert served sources.
+
+The existing exclusion key and every guard/configuration value remain unchanged.
+The [private OPS procedure](../../docs/site/pulse-private-exclusion.md) describes
+exact-origin, exact-key operations only when separately instructed. It is not a
+public settings page and is absent from the published asset allowlist.
 
 Historical November 1 preparation on `codex/cf-analytics-local-20261101` started from
 `dbf624fac23c405d53472da43a097157a0e54acb`, the authoritative main containing
@@ -240,12 +252,14 @@ November 1's privacy release. It is separate from the saved October functionalit
 batch. That preparation did not authorize publication or provider changes.
 The November 5 pilot continuation below starts from actual merged main
 `5ba47eb45e051e06a5d6697d46dc8b32811be773`; earlier local-only and provider
-records are dated history. Current authority permits local preparation/checks
-only, with collection OFF and publication/deployment pending.
+records are dated history. Those OFF preparation records do not override the
+subsequent routine collection approval. This M7 patch permits local checks only;
+it does not change current collection, provider configuration or release authority.
 
 GA4 installation, its cookie/consent panel and Google CSP destinations are removed.
-A quiet **Privacy** disclosure retains the existing `pulse.analytics.excluded.v1`
-boolean. Old consent records, analytics history and cookies are not deleted;
+The public measurement disclosure, exclusion buttons and their handlers are
+removed; the existing `pulse.analytics.excluded.v1` boolean is retained. Old
+consent records, analytics history and cookies are not deleted;
 saved scenarios, authentication/functional storage and Core/gateway behavior are
 unchanged. No new visitor ID, collector endpoint, proxy or reporting credential
 is added to the frontend. Served HTTP Referrer-Policy remains `no-referrer`.
@@ -256,19 +270,19 @@ it may send Pulse’s origin without the page path or query. Explicit `noreferre
 links and the SDK file’s `no-referrer` fetch keep their stricter policies.
 No meta is inserted for OFF/private/other/ineligible or unreadable-storage
 documents or when an existing collector blocks the owner loader. This affects
-more than collector transport; the quiet Privacy disclosure states the tradeoff.
+more than collector transport; the ordinary site privacy documentation retains
+that explanation.
 Incoming referrers are still checked, not rewritten or sanitized by the meta.
 
-The released OFF source has all five client values false. This local pilot
-candidate proposes `enabled`, `production`, `automaticInjectionDisabled`,
-`sourceCountryPolicyQualified` and `documentLifecycleQualified` as **true only
-for the bounded static Projects contract below**. The verified public beaconToken
-stays unchanged. Ordinary builds remain OFF: **`PULSE_MEASUREMENT_DOCUMENT_ENV`
-is absent from default/staging Wrangler settings**, so the trusted server marker
-is off and the loader cannot run. Staging also rejects the production-only host.
-These proposed values are not blanket browser qualification or permission to
-publish/activate. No provider change here. Live source flags remain at the last
-accepted OFF release until separately authorized promotion.
+The reused production source keeps `enabled`, `production`,
+`automaticInjectionDisabled`, `sourceCountryPolicyQualified` and
+`documentLifecycleQualified` true for the existing static Projects contract only.
+The public beacon token, server country policy and all browser guards are unchanged.
+Default/staging Wrangler settings still omit `PULSE_MEASUREMENT_DOCUMENT_ENV`;
+without the approved runtime binding the server emits an OFF marker. A later
+production release must preserve the already-approved `production` binding and
+Manual/no-auto-injection configuration rather than silently reverting collection
+or widening its scope. This patch does not author a new binding or provider change.
 A reporting API token is not a public beacon token or collection permission. The existing root snippet/public-token and reporting-record pairing was explicitly
 verified read-only on November 2; Pulse subdomain reuse follows the documented root relationship.
 This does not verify receiver acceptance or actual report ingestion. REST `site_tag` is a separate reporting/query identity; tests use
