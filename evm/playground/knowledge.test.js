@@ -84,6 +84,12 @@ test("generation is deterministic and rejects stale hashes, duplicate IDs, paths
   assert.throws(() => generateKnowledge(asset), /Missing required document asset/);
 });
 test("build exposes exactly the explicit allowlist and generated bodies", () => {
+  for (const name of new Set([...publicAssets.values()].map(([file]) => file).filter(file => file.endsWith('.html')))) {
+    const html = readFileSync(new URL(name, target), 'utf8');
+    assert.doesNotMatch(html, /data-privacy-|privacy-info|id="privacy"|Exclude this browser|Remove browser exclusion/);
+    assert.match(html, /src="\/analytics.js"/);
+    assert.doesNotMatch(html.match(/<footer\b[\s\S]*?<\/footer>/)[0], /privacy|measurement|exclusion/i);
+  }
   const files = [];
   function collect(dir, prefix = "") {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {

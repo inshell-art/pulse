@@ -1,6 +1,6 @@
 {
   "schema": "pulse.public-knowledge-index/v1",
-  "version": "2026-11-05-r14-pilot-candidate",
+  "version": "2026-11-12-r15-controls-removal-candidate",
   "language": "en",
   "purpose": "Public, read-only discovery for visitors using their own agents.",
   "publication": {
@@ -70,7 +70,7 @@
       "url": "/docs/playground.md",
       "authority": "site-documentation",
       "useFor": "What visitors can do; hypothetical purchases; local scenarios; privacy, including optional analytics; the limits of the directory and gateway status.",
-      "sha256": "7b6d9e06496003772989533a567fd2b98535d9701af6ee4c224a46b4072b103f",
+      "sha256": "6b765da70823e70395e62b0986c9527ddfb9ef26e80b37b63192495d7af0467e",
       "assets": []
     },
     {

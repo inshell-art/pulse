@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createWorker } from './worker.js';
+import { publicAssets } from './public-assets.js';
 import { createAnalytics, ANALYTICS_CONFIG, ANALYTICS_ORIGIN, ANALYTICS_EXCLUSION_KEY,
   ANALYTICS_SCRIPT, analyticsEligibility, analyticsKnownAutomation, analyticsReferrerAllowed } from './analytics-core.js';
 
@@ -173,19 +174,20 @@ test('failed or silently dropped exclusion writes are reported, never clear stor
   }
 });
 
-test('page/CSP integration removes GA4 and all consent prompts while keeping quiet Privacy and a disabled exclusion UI fallback', () => {
-  for (const file of ['index.html', 'projects.html']) {
+test('public pages omit measurement controls while retaining guarded startup and ordinary privacy copy', () => {
+  const htmlFiles = new Set([...publicAssets.values()].filter(([, type]) => type.startsWith('text/html')).map(([file]) => file));
+  assert.deepEqual([...htmlFiles].sort(), ['index.html', 'projects.html']);
+  for (const file of htmlFiles) {
     const text = readFileSync(new URL(file, import.meta.url), 'utf8');
-    assert.doesNotMatch(text, /Google Analytics|gtag|googletagmanager|analytics-notice|analytics-settings|<dialog|Allow analytics|Reject analytics/);
-    assert.match(text, /<summary>Privacy<\/summary>/); assert.match(text, /data-privacy-action="exclude" disabled/);
+    assert.doesNotMatch(text, /Google Analytics|gtag|googletagmanager|analytics-notice|analytics-settings|data-privacy-|privacy-info|id="privacy"|<summary>Privacy<\/summary>|Exclude this browser|Remove browser exclusion/);
     assert.match(text, /src="\/analytics.js"/);
-    assert.match(text, /measurement is limited to the public Projects page at \/projects\//);
-    assert.match(text, /Excluding this browser prevents measurement on later page loads/);
-    assert.match(text, /If this page is being measured, it reloads; a final performance report .* may be sent while it closes/);
-    assert.match(text, /Your saved scenarios are unchanged/);
-    assert.match(text, /whole measured document/); assert.match(text, /without the page path or query/);
     assert.doesNotMatch(text, /<meta\b[^>]*name=["']referrer["']/);
+    const footer = text.match(/<footer\b[\s\S]*?<\/footer>/)[0];
+    assert.doesNotMatch(footer, /privacy|measurement|exclusion/i);
   }
+  assert.match(readFileSync(new URL('index.html', import.meta.url), 'utf8'), /Your scenario history stays in this browser/);
+  const entry = readFileSync(new URL('analytics.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(entry, /data-privacy|querySelector|addEventListener|setExcluded/);
   for (const file of ['README.md', 'docs/playground.md']) {
     const text = readFileSync(new URL(file, import.meta.url), 'utf8');
     assert.match(text, /Home-to-Projects/); assert.match(text, /external.*allowlist is empty/);
@@ -201,28 +203,56 @@ test('page/CSP integration removes GA4 and all consent prompts while keeping qui
   }
 });
 
-test('actual quiet Privacy entry preserves storage and applies exclusion without a dialog or collector', async () => {
-  const f = fixture({ config: ANALYTICS_CONFIG, regionMarker: 'off' });
-  const status = { textContent: '' };
-  function control() { const t = new Target(); t.hidden = false; t.disabled = false; t.focus = () => { t.focused = true; }; return t; }
-  const exclude = control(), include = control(); include.hidden = true;
-  f.doc.querySelector = selector => ({ '[data-privacy-status]': status, '[data-privacy-action="exclude"]': exclude,
-    '[data-privacy-action="include"]': include })[selector] ?? null;
-  f.data.set('pulse-core-playground/v1', 'saved-scenario'); f.data.set('pulse.analytics.preference.v1', 'old-record');
+async function runEntry(f, label) {
   const oldWindow = globalThis.window, oldDocument = globalThis.document;
   globalThis.window = f.win; globalThis.document = f.doc;
-  try {
-    await import(`./analytics.js?privacy-fixture`);
-    assert.equal(exclude.disabled, false); assert.match(status.textContent, /off/);
-    exclude.dispatch('click'); assert.equal(f.data.get(ANALYTICS_EXCLUSION_KEY), '1');
-    assert.equal(exclude.hidden, true); assert.equal(include.hidden, false); assert.equal(include.focused, true);
-    assert.match(status.textContent, /excluded/);
-    include.dispatch('click'); assert.equal(f.data.get(ANALYTICS_EXCLUSION_KEY), '0'); assert.equal(exclude.focused, true);
-    assert.equal(f.data.get('pulse-core-playground/v1'), 'saved-scenario'); assert.equal(f.data.get('pulse.analytics.preference.v1'), 'old-record');
-    assert.equal(f.scripts.length, 0); assert.equal(f.reloads(), 0);
-  } finally {
+  try { await import(`./analytics.js?m7-${label}`); }
+  finally {
     if (oldWindow === undefined) delete globalThis.window; else globalThis.window = oldWindow;
     if (oldDocument === undefined) delete globalThis.document; else globalThis.document = oldDocument;
+  }
+  assert.ok(f.win.__pulseMeasurementController, `${label}: guarded controller must initialize without UI`);
+  return f.win.__pulseMeasurementController;
+}
+
+const savedData = new Map([
+  ['pulse-core-playground/v1', '{"scenario":"synthetic-saved"}'],
+  ['pulse.analytics.preference.v1', '{"choice":"allow","version":1}'],
+  ['pulse.analytics.storage-probe.v1', 'legacy-probe'],
+  ['auth.session', 'synthetic-auth'], ['reading.position', 'synthetic-reading'], ['saved.work', 'synthetic-work'],
+]);
+
+test('actual entry initializes once without public controls and preserves every gate and saved value', async () => {
+  const cases = [
+    ['missing', {}, undefined, true], ['zero', {}, '0', true],
+    ...['1', 'true', 'false', '', '{}', '0.0'].map((value, i) => [`excluded-${i}`, {}, value, false]),
+    ['unreadable', { failure: 'read' }, undefined, false],
+    ['home', { url: `${ANALYTICS_ORIGIN}/` }, '0', false],
+    ['query', { url: `${ANALYTICS_ORIGIN}/projects/?private=1` }, '0', false],
+    ['fragment', { url: `${ANALYTICS_ORIGIN}/projects/#private` }, undefined, false],
+    ['staging', { url: 'https://pulse-staging.inshell.art/projects/' }, '0', false],
+    ['preview', { url: 'http://127.0.0.1:4173/projects/' }, undefined, false],
+    ['region-off', { regionMarker: 'off' }, '0', false],
+    ['region-missing', { regionMarker: null }, undefined, false],
+    ['webdriver', { automation: { webdriver: true } }, '0', false],
+    ['bot', { automation: { userAgent: 'ChatGPT-User' } }, undefined, false],
+    ['home-referrer', { referrer: `${ANALYTICS_ORIGIN}/` }, '0', false],
+    ['external-referrer', { referrer: 'https://search.example/' }, undefined, false],
+    ['existing-sdk', { existingScript: true }, '0', false],
+  ];
+  for (const [label, options, excluded, loaded] of cases) {
+    const f = fixture({ config: ANALYTICS_CONFIG, ...options });
+    for (const [key, value] of savedData) f.data.set(key, value);
+    if (excluded !== undefined) f.data.set(ANALYTICS_EXCLUSION_KEY, excluded);
+    const before = new Map(f.data);
+    const c = await runEntry(f, label);
+    assert.equal(c.status().loaded, loaded, label);
+    await runEntry(f, `${label}-again`);
+    assert.equal(f.scripts.length, loaded ? 1 : 0, label);
+    assert.deepEqual(f.appended.map(node => node.tagName), loaded ? ['META', 'SCRIPT'] : [], label);
+    if (loaded) assert.deepEqual(JSON.parse(f.scripts[0].attributes['data-cf-beacon']), { token: ANALYTICS_CONFIG.beaconToken, spa: false });
+    assert.deepEqual(f.data, before, `${label}: storage must remain byte-for-byte unchanged`);
+    assert.deepEqual(f.writes, [], label); assert.equal(f.reloads(), 0, label);
   }
 });
 
@@ -273,31 +303,25 @@ test('actual pilot config composes with Worker document gating; no real SDK or t
   assert.doesNotMatch(wrangler, /PULSE_MEASUREMENT_DOCUMENT_ENV/);
 });
 
-test('automatic first-party entry uses actual pilot config and one conditional loader; no facade or SDK evaluation', async () => {
-  for (const [label, marker, loaded] of [['ordinary', 'off', false], ['temporary-binding', 'eligible', true]]) {
-    const f = fixture({ config: ANALYTICS_CONFIG, regionMarker: marker });
-    const status = { textContent: '' };
-    const control = () => Object.assign(new Target(), { focus() {} });
-    const exclude = control(), include = control();
-    f.doc.querySelector = selector => ({ '[data-privacy-status]': status,
-      '[data-privacy-action="exclude"]': exclude, '[data-privacy-action="include"]': include })[selector] ?? null;
-    const oldWindow = globalThis.window, oldDocument = globalThis.document;
-    globalThis.window = f.win; globalThis.document = f.doc;
-    try {
-      await import(`./analytics.js?pilot-${label}`);
-      assert.equal(f.win.__pulseMeasurementController.status().loaded, loaded);
-      assert.match(status.textContent, loaded ? /active/ : /off/);
-      assert.deepEqual(f.appended.map(node => node.tagName), loaded ? ['META', 'SCRIPT'] : []);
-      if (loaded) {
-        assert.equal(f.scripts[0].referrerPolicy, 'no-referrer');
-        assert.deepEqual(JSON.parse(f.scripts[0].attributes['data-cf-beacon']), { token: ANALYTICS_CONFIG.beaconToken, spa: false });
-        await import(`./analytics.js?pilot-${label}-again`);
-        assert.equal(f.scripts.length, 1); assert.equal(f.policies.length, 1);
-      }
-      assert.equal(f.writes.length, 0);
-    } finally {
-      if (oldWindow === undefined) delete globalThis.window; else globalThis.window = oldWindow;
-      if (oldDocument === undefined) delete globalThis.document; else globalThis.document = oldDocument;
-    }
-  }
+test('private exact-key edits require a fresh document and never reset unrelated storage', async () => {
+  const f = fixture({ config: ANALYTICS_CONFIG });
+  for (const [key, value] of savedData) f.data.set(key, value);
+  f.data.set(ANALYTICS_EXCLUSION_KEY, '1');
+  const old = await runEntry(f, 'private-before');
+  assert.equal(old.status().loaded, false);
+  f.win.localStorage.setItem(ANALYTICS_EXCLUSION_KEY, '0');
+  assert.equal(f.win.localStorage.getItem(ANALYTICS_EXCLUSION_KEY), '0');
+  assert.equal(old.status().loaded, false); // No SDK starts in the already excluded document.
+  const next = fixture({ config: ANALYTICS_CONFIG });
+  for (const [key, value] of f.data) next.data.set(key, value);
+  await runEntry(next, 'private-fresh-included'); assert.equal(next.scripts.length, 1);
+  next.win.localStorage.setItem(ANALYTICS_EXCLUSION_KEY, '1');
+  assert.equal(next.win.localStorage.getItem(ANALYTICS_EXCLUSION_KEY), '1');
+  assert.equal(next.reloads(), 0); // Same-tab storage editing is not a revocation/stop API.
+  const excluded = fixture({ config: ANALYTICS_CONFIG });
+  for (const [key, value] of next.data) excluded.data.set(key, value);
+  await runEntry(excluded, 'private-fresh-excluded'); assert.equal(excluded.scripts.length, 0);
+  assert.deepEqual(next.writes, [[ANALYTICS_EXCLUSION_KEY, '1']]);
+  assert.deepEqual(f.writes, [[ANALYTICS_EXCLUSION_KEY, '0']]);
+  for (const tab of [f, next, excluded]) for (const [key, value] of savedData) assert.equal(tab.data.get(key), value);
 });
