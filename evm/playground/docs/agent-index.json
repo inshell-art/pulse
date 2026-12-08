@@ -1,6 +1,6 @@
 {
   "schema": "pulse.public-knowledge-index/v1",
-  "version": "2026-11-12-r15-controls-removal-candidate",
+  "version": "2026-12-08-r16-projects-pilot-retired",
   "language": "en",
   "purpose": "Public, read-only discovery for visitors using their own agents.",
   "publication": {
@@ -69,8 +69,8 @@
       "title": "Site, simulation, directory, and privacy",
       "url": "/docs/playground.md",
       "authority": "site-documentation",
-      "useFor": "What visitors can do; hypothetical purchases; local scenarios; privacy, including optional analytics; the limits of the directory and gateway status.",
-      "sha256": "6b765da70823e70395e62b0986c9527ddfb9ef26e80b37b63192495d7af0467e",
+      "useFor": "Visitor features, hypothetical purchases, local scenarios, privacy, browser analytics retirement, edge reporting, and the limits of the directory and gateway status.",
+      "sha256": "5f50e60804fdf23f7001c16d7a4c59bc5bdd73fde9efd2d1102e8e914c463b00",
       "assets": []
     },
     {
