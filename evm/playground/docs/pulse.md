@@ -13,6 +13,12 @@ With these rules public and fixed before launch, Pulse becomes a **Decentralized
 
 This is a proposition for price discovery, not a proof that the price converges to equilibrium or that a project will succeed.
 
+## An honor for the artist
+
+**An artwork can become rarer precisely because more people want it.** When collectors keep choosing a work at higher prices, a rising floor can put later copies beyond some collectors’ reach. The edition may stay smaller than it would have been with less demand.
+
+Art need not follow the logic of a consumer product. For an artist, the honor can lie in the price collectors are willing to pay, even if fewer copies sell and total receipts fall. A price records a choice. It cannot measure the worth of the art.
+
 ## Theory and implementation
 
 Core V1 chooses `next floor = previous sale price`. This floor ratchet is a practical policy intended to keep the implementation simple and constrain further issuance through price. It is distinct from the central drop/pump proposition. It guarantees neither a fixed supply cap nor an eventual end to sales.
