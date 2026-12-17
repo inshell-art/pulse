@@ -11,6 +11,7 @@
     "benchmark:core": "node scripts/generate-embedded-control.js && hardhat run --config hardhat.benchmark.config.js scripts/benchmark-core.js",
     "benchmark:core:optimized": "node scripts/generate-embedded-control.js && hardhat run --config hardhat.benchmark-optimized.config.js scripts/benchmark-core.js",
     "test:core:release": "hardhat test --config hardhat.core-release.config.js",
+    "check:core:v2": "node scripts/check-core-v2.js",
     "check:core:release": "hardhat run --config hardhat.core-release.config.js scripts/check-core-release.js",
     "rehearse:core:local": "hardhat run --config hardhat.core-release.config.js scripts/rehearse-core-release.js",
     "rehearse:core:anvil": "hardhat run --config hardhat.core-release.config.js scripts/rehearse-core-release.js --network anvil",
