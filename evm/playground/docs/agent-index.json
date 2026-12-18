@@ -1,6 +1,6 @@
 {
   "schema": "pulse.public-knowledge-index/v1",
-  "version": "2026-12-08-r16-projects-pilot-retired",
+  "version": "2026-12-17-r17-art",
   "language": "en",
   "purpose": "Public, read-only discovery for visitors using their own agents.",
   "publication": {
@@ -60,8 +60,8 @@
       "title": "Pulse proposition, DAA, and Core V1 use cases",
       "url": "/docs/pulse.md",
       "authority": "proposition",
-      "useFor": "Why Pulse exists; waiting drops, buying pumps; PTS; the distinction between theory and Core V1’s floor policy and use cases.",
-      "sha256": "d00df3674daf5f0e91e6fc966e90587b10ecc22a4b607a12db9aae111d9bb4ed",
+      "useFor": "Why Pulse exists, how waiting and buying shape prices, why an artist might welcome a smaller edition, and how Core V1 applies the proposition.",
+      "sha256": "3cae49880787d5500e991510e3516363bd1244d816eae8c2129ebae93afff41a",
       "assets": []
     },
     {

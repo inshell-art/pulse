@@ -1,0 +1,333 @@
+[
+  {
+    "inputs": [],
+    "name": "InvalidConfig",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidState",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "nextAsk",
+        "type": "uint256"
+      }
+    ],
+    "name": "NextAskOutOfRange",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint64",
+        "name": "timestamp",
+        "type": "uint64"
+      },
+      {
+        "internalType": "uint64",
+        "name": "epochStart",
+        "type": "uint64"
+      }
+    ],
+    "name": "TimestampBeforeEpoch",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint128",
+            "name": "initAsk",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "initFloor",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "k",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "pts",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "premiumCap",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "floorCap",
+            "type": "uint128"
+          }
+        ],
+        "internalType": "struct IPulseCoreV2.Config",
+        "name": "config",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "uint128",
+            "name": "openingAsk",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "floorPrice",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "previousPayment",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint64",
+            "name": "epochStart",
+            "type": "uint64"
+          }
+        ],
+        "internalType": "struct IPulseCoreV2.State",
+        "name": "state",
+        "type": "tuple"
+      },
+      {
+        "internalType": "uint64",
+        "name": "timestamp",
+        "type": "uint64"
+      }
+    ],
+    "name": "advance",
+    "outputs": [
+      {
+        "internalType": "uint128",
+        "name": "payment",
+        "type": "uint128"
+      },
+      {
+        "internalType": "uint128",
+        "name": "premium",
+        "type": "uint128"
+      },
+      {
+        "internalType": "uint128",
+        "name": "floorIncrease",
+        "type": "uint128"
+      },
+      {
+        "components": [
+          {
+            "internalType": "uint128",
+            "name": "openingAsk",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "floorPrice",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "previousPayment",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint64",
+            "name": "epochStart",
+            "type": "uint64"
+          }
+        ],
+        "internalType": "struct IPulseCoreV2.State",
+        "name": "next",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint128",
+            "name": "initAsk",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "initFloor",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "k",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "pts",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "premiumCap",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "floorCap",
+            "type": "uint128"
+          }
+        ],
+        "internalType": "struct IPulseCoreV2.Config",
+        "name": "config",
+        "type": "tuple"
+      },
+      {
+        "internalType": "uint64",
+        "name": "startTime",
+        "type": "uint64"
+      }
+    ],
+    "name": "initialize",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint128",
+            "name": "openingAsk",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "floorPrice",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "previousPayment",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint64",
+            "name": "epochStart",
+            "type": "uint64"
+          }
+        ],
+        "internalType": "struct IPulseCoreV2.State",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint128",
+            "name": "initAsk",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "initFloor",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "k",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "pts",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "premiumCap",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "floorCap",
+            "type": "uint128"
+          }
+        ],
+        "internalType": "struct IPulseCoreV2.Config",
+        "name": "config",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "uint128",
+            "name": "openingAsk",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "floorPrice",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "previousPayment",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint64",
+            "name": "epochStart",
+            "type": "uint64"
+          }
+        ],
+        "internalType": "struct IPulseCoreV2.State",
+        "name": "state",
+        "type": "tuple"
+      },
+      {
+        "internalType": "uint64",
+        "name": "timestamp",
+        "type": "uint64"
+      }
+    ],
+    "name": "quote",
+    "outputs": [
+      {
+        "internalType": "uint128",
+        "name": "",
+        "type": "uint128"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "version",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "versionId",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  }
+]

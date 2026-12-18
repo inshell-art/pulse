@@ -1,0 +1,38 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "project/src/core/PulseCoreV2.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\nimport {IPulseCoreV2} from \"../interfaces/IPulseCoreV2.sol\";\n\ncontract PulseCoreV2 is IPulseCoreV2 {\n    function version() external pure override returns (bytes32 versionId) {\n        return keccak256(\"pulse-core/2.0.0\");\n    }\n\n    function initialize(Config calldata config, uint64 startTime)\n        external pure override returns (State memory)\n    {\n        _validateConfig(config);\n        return State(config.initAsk, config.initFloor, 0, startTime);\n    }\n\n    function quote(Config calldata config, State calldata state, uint64 timestamp)\n        external pure override returns (uint128)\n    {\n        return _quote(config, state, _elapsed(config, state, timestamp));\n    }\n\n    function advance(Config calldata config, State calldata state, uint64 timestamp)\n        external pure override returns (uint128 payment, uint128 premium, uint128 floorIncrease, State memory next)\n    {\n        uint256 elapsed = _elapsed(config, state, timestamp);\n        payment = _quote(config, state, elapsed);\n\n        uint256 cap = config.premiumCap;\n        uint256 target = uint256(config.pts) * (elapsed == 0 ? 1 : elapsed);\n        // floor(P*W/(P+W)) = P - ceil(P*P/(P+W)). P*P fits in 256 bits.\n        premium = uint128(cap - 1 - (cap * cap - 1) / (cap + target));\n\n        uint128 previous = state.previousPayment;\n        if (previous != 0) {\n            uint256 lower = previous < payment ? previous : payment;\n            floorIncrease = uint128(uint256(config.floorCap) * (lower - state.floorPrice) / lower);\n        }\n\n        uint256 openingAsk = uint256(payment) + premium;\n        if (openingAsk > type(uint128).max) revert NextAskOutOfRange(openingAsk);\n        // The floor increase is covered by the payment, so the new floor is at most payment.\n        next = State(uint128(openingAsk), state.floorPrice + floorIncrease, payment, timestamp);\n    }\n\n    function _validateConfig(Config calldata config) private pure {\n        if (\n            config.initFloor == 0 || config.initAsk <= config.initFloor || config.k == 0 || config.pts == 0\n                || config.floorCap == 0 || config.floorCap > config.initFloor || config.floorCap > config.premiumCap\n        ) revert InvalidConfig();\n    }\n\n    function _elapsed(Config calldata config, State calldata state, uint64 timestamp)\n        private pure returns (uint256)\n    {\n        _validateConfig(config);\n        if (state.floorPrice < config.initFloor || state.openingAsk < state.floorPrice) revert InvalidState();\n        if (state.previousPayment == 0) {\n            if (state.openingAsk != config.initAsk || state.floorPrice != config.initFloor) revert InvalidState();\n        } else if (\n            state.previousPayment < state.floorPrice || state.previousPayment > state.openingAsk\n                || state.openingAsk - state.previousPayment >= config.premiumCap\n        ) revert InvalidState();\n        if (timestamp < state.epochStart) revert TimestampBeforeEpoch(timestamp, state.epochStart);\n        return timestamp - state.epochStart;\n    }\n\n    function _quote(Config calldata config, State calldata state, uint256 elapsed) private pure returns (uint128) {\n        uint256 spread = state.openingAsk - state.floorPrice;\n        uint256 k = config.k;\n        return uint128(uint256(state.floorPrice) + k * spread / (k + elapsed * spread));\n    }\n}\n"
+    },
+    "project/src/interfaces/IPulseCoreV2.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\n/// @notice Stateless Pulse V2 calculator. The caller owns settlement and state.\ninterface IPulseCoreV2 {\n    struct Config {\n        uint128 initAsk;      // Payment ticks.\n        uint128 initFloor;    // Payment ticks.\n        uint128 k;           // Tick-seconds.\n        uint128 pts;         // Ticks per second.\n        uint128 premiumCap;  // P, in ticks.\n        uint128 floorCap;    // F, in ticks.\n    }\n\n    struct State {\n        uint128 openingAsk;\n        uint128 floorPrice;\n        uint128 previousPayment; // Zero until the first successful sale.\n        uint64 epochStart;       // Whole seconds.\n    }\n\n    error InvalidConfig();\n    error InvalidState();\n    error TimestampBeforeEpoch(uint64 timestamp, uint64 epochStart);\n    error NextAskOutOfRange(uint256 nextAsk);\n\n    function version() external pure returns (bytes32 versionId);\n\n    function initialize(Config calldata config, uint64 startTime) external pure returns (State memory);\n\n    function quote(Config calldata config, State calldata state, uint64 timestamp) external pure returns (uint128);\n\n    function advance(Config calldata config, State calldata state, uint64 timestamp)\n        external pure returns (uint128 payment, uint128 premium, uint128 floorIncrease, State memory next);\n}\n"
+    }
+  },
+  "settings": {
+    "evmVersion": "shanghai",
+    "metadata": {
+      "bytecodeHash": "ipfs",
+      "appendCBOR": true
+    },
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "outputSelection": {
+      "*": {
+        "": [
+          "ast"
+        ],
+        "*": [
+          "abi",
+          "evm.bytecode",
+          "evm.deployedBytecode",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      }
+    },
+    "remappings": [],
+    "viaIR": false
+  }
+}
