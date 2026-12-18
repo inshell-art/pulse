@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
-import { errorNames, uint, config, state, wireState } from "./core-api.js";
+import { calculateResponse, coreStatus, currentCore, legacyCore, errorNames, safeErrors } from "./core-api.js";
 import { publicAssets as files } from "./public-assets.js";
 import { generateKnowledge } from "./generate-knowledge.js";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { Contract, JsonRpcProvider, keccak256 } from "ethers";
-
-const release = JSON.parse(readFileSync(new URL("../releases/pulse-core-v1/sepolia.json", import.meta.url), "utf8"));
-const manifest = JSON.parse(readFileSync(new URL("../releases/pulse-core-v1/manifest.json", import.meta.url), "utf8"));
-const abi = JSON.parse(readFileSync(new URL("../releases/pulse-core-v1/IPulseCore.abi.json", import.meta.url), "utf8"));
 
 function rpcUrl() {
   const direct = process.env.PULSE_RPC_URL ?? process.env.SEPOLIA_RPC_URL;
@@ -53,10 +49,11 @@ async function readBody(req) {
   return JSON.parse(body);
 }
 
-async function main() {
+function createGateway({ release, iface }, version, sample) {
+  const manifest = JSON.parse(readFileSync(new URL(`../releases/pulse-core-${version}/manifest.json`, import.meta.url), "utf8"));
   assert.equal(release.chainId, 11155111);
   assert.equal(release.runtimeCodeHash, manifest.runtimeCodeHash);
-  const { files: generated } = generateKnowledge();
+  assert.equal(release.versionId, manifest.versionId);
   const connections = [];
   let verification;
   let retryAfter = 0;
@@ -83,9 +80,8 @@ async function main() {
         const code = await limited(provider.getCode(release.address));
         assert.notEqual(code, "0x", "Pulse Core is missing at the released address");
         assert.equal(keccak256(code), release.runtimeCodeHash, "Pulse Core runtime hash differs from the release");
-        const core = new Contract(release.address, abi, provider);
+        const core = new Contract(release.address, iface, provider);
         assert.equal(await limited(core.version()), release.versionId, "Pulse Core version differs from the release");
-        const sample = { k: 2160n * 10n ** 18n, genesisPrice: 10n ** 18n, genesisFloor: 2n * 10n ** 17n, pts: 66666666666666n };
         await limited(core.initialize(sample, BigInt(Math.floor(Date.now() / 1000))));
         connections.push({ provider, core });
       } catch {
@@ -95,6 +91,34 @@ async function main() {
     assert(connections.length > 0, "No verified Sepolia RPC answered the Pulse Core calculation");
   }
   let activeConnection = 0;
+  async function calculate(method, args) {
+    await ensureConnections();
+    if (!method) return;
+    let lastError;
+    for (let attempt = 0; attempt < connections.length; attempt++) {
+      const index = (activeConnection + attempt) % connections.length;
+      try {
+        const result = await limited(connections[index].core[method].staticCallResult(...args));
+        activeConnection = index;
+        return result;
+      } catch (error) {
+        if (errorNames.has(error?.revert?.name)) throw error;
+        lastError = error;
+      }
+    }
+    throw lastError ?? new Error("Sepolia calculation failed");
+  }
+
+  return { calculate, close: () => connections.forEach(({ provider }) => provider.destroy()) };
+}
+
+async function main() {
+  const gateways = new Map([
+    [currentCore, createGateway(currentCore, "v2", { initAsk: 1000n, initFloor: 100n, k: 10000n, pts: 100n, premiumCap: 100n, floorCap: 100n })],
+    [legacyCore, createGateway(legacyCore, "v1", { k: 600n, genesisPrice: 1000n, genesisFloor: 900n, pts: 1n })]
+  ]);
+  const calculate = (core, method, args) => gateways.get(core).calculate(method, args);
+  const { files: generated } = generateKnowledge();
   let rateWindowStart = Date.now();
   let callCount = 0;
   let activeCalls = 0;
@@ -116,37 +140,13 @@ async function main() {
     return true;
   }
 
-  async function calculate(method, args) {
-    await ensureConnections();
-    let lastError;
-    for (let attempt = 0; attempt < connections.length; attempt++) {
-      const index = (activeConnection + attempt) % connections.length;
-      try {
-        const result = await limited(connections[index].core[method](...args));
-        activeConnection = index;
-        return result;
-      } catch (error) {
-        if (errorNames.has(error?.revert?.name)) throw error;
-        lastError = error;
-      }
-    }
-    throw lastError ?? new Error("Sepolia calculation failed");
-  }
-
   const server = createServer(async (req, res) => {
     try {
       if (req.method === "GET" && req.url === "/api/status") {
         if (!admitCall(req)) return reply(res, 429, JSON.stringify({ error: "Too many calculations. Wait a moment and try again." }));
-        try { await ensureConnections(); }
+        try { await calculate(currentCore); }
         finally { activeCalls--; }
-        return reply(res, 200, JSON.stringify({
-          network: release.network,
-          chainId: release.chainId,
-          address: release.address,
-          runtimeCodeHash: release.runtimeCodeHash,
-          version: release.semanticsVersion,
-          verified: true
-        }));
+        return reply(res, 200, JSON.stringify(coreStatus));
       }
       if (req.method === "POST" && req.url === "/api/call") {
         if (req.headers["x-pulse-playground"] !== "1") {
@@ -154,19 +154,7 @@ async function main() {
         }
         if (!admitCall(req)) return reply(res, 429, JSON.stringify({ error: "Too many calculations. Wait a moment and try again." }));
         try {
-          const body = await readBody(req);
-          const curve = config(body.config);
-          let result;
-          if (body.function === "initialize") {
-            result = { state: wireState(await calculate("initialize", [curve, uint(body.startTime, 64)])) };
-          } else if (body.function === "quote") {
-            result = { ask: (await calculate("quote", [curve, state(body.state), uint(body.timestamp, 64)])).toString() };
-          } else if (body.function === "advance") {
-            const [ask, nextState] = await calculate("advance", [curve, state(body.state), uint(body.timestamp, 64)]);
-            result = { ask: ask.toString(), nextState: wireState(nextState) };
-          } else {
-            throw new Error("Unknown calculation");
-          }
+          const result = await calculateResponse(await readBody(req), calculate);
           return reply(res, 200, JSON.stringify(result));
         } finally {
           activeCalls--;
@@ -180,10 +168,7 @@ async function main() {
     } catch (error) {
       const domainName = error?.revert?.name;
       const message = errorNames.has(domainName) ? domainName :
-        error?.message === "Invalid unsigned integer input" || error?.message === "Input exceeds its ABI width" ||
-        error?.message === "Missing curve settings" || error?.message === "Missing curve state" ||
-        error?.message === "Request is too large" || error?.message === "Unknown calculation"
-          ? error.message : "Sepolia calculation failed";
+        safeErrors.has(error?.message) ? error.message : "Sepolia calculation failed";
       reply(res, message === "Sepolia calculation failed" && !(error instanceof SyntaxError) ? 503 : 400, JSON.stringify({ error: message }));
     }
   });
@@ -194,7 +179,7 @@ async function main() {
     console.log(`Pulse site listening on ${host}:${port}`);
     console.log("Public documents are ready; Sepolia identity is checked when the gateway is requested.");
   });
-  server.on("close", () => connections.forEach(({ provider }) => provider.destroy()));
+  server.on("close", () => gateways.forEach(gateway => gateway.close()));
 }
 
 main().catch((error) => {

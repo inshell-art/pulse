@@ -21,8 +21,8 @@ const privatePaths = ["/server.js", "/public-assets.js", "/generate-knowledge.js
 // Build once; test both the generated files and the actual bundled Worker entrypoint.
 execFileSync(process.execPath, [fileURLToPath(new URL("build-site.js", import.meta.url))]);
 
-test("all ten sources round-trip exactly, with separate source and serialized download hashes", () => {
-  assert.equal(sourceEntries(index).length, 10);
+test("all reviewed sources round-trip exactly, with separate source and serialized download hashes", () => {
+  assert.equal(sourceEntries(index).length, 20);
   for (const entry of sourceEntries(index)) {
     const bytes = readSource(entry);
     const raw = generated.get(entry.download.url.slice(1));
@@ -42,6 +42,36 @@ test("all ten sources round-trip exactly, with separate source and serialized do
   assert.equal(index.answerPolicy.forbidStateChanges, true);
   assert.deepEqual(index.answerPolicy.allowedMethods, ["GET", "HEAD"]);
   assert(index.liveReadOnlyResources.every(source => source.method === "GET" && source.stateChanging === false));
+});
+
+test("current guidance matches the pinned Core 2.0.0 release and keeps V1 sources distinct", () => {
+  const byId = new Map(sourceEntries(index).map(entry => [entry.id, entry]));
+  const content = id => JSON.parse(generated.get(byId.get(id).download.url.slice(1))).content;
+  for (const page of index.pageContexts) for (const id of page.topics) assert(byId.has(id), id);
+  for (const id of ["core-v2-design", "core-v2-precision", "integration-v2", "core-v2-build",
+    "core-v2-sepolia", "core-v2-abi", "core-v2-vectors"]) {
+    assert.equal(byId.get(id).sourceCommit, "291e2cc0098acf21840d85fbb884d26a7190d092", id);
+  }
+  for (const id of ["auction-calibration", "auction-calibration-example", "core-api", "integration",
+    "core-build", "core-sepolia", "core-abi", "core-handoff"]) assert.match(byId.get(id).title, /V1/, id);
+  const manifest = JSON.parse(content("core-v2-build"));
+  const record = JSON.parse(content("core-v2-sepolia"));
+  assert.equal(record.chainId, 11155111);
+  assert.equal(record.semanticsVersion, "2.0.0");
+  assert.equal(record.runtimeCodeHash, manifest.runtimeCodeHash);
+  assert(content("integration-v2").includes(record.address));
+  assert.equal(byId.get("core-v2-abi").sha256, manifest.filesSha256["IPulseCoreV2.abi.json"]);
+  assert.equal(byId.get("core-v2-vectors").sha256, manifest.filesSha256["vectors.json"]);
+
+  const guide = content("calibration-v2");
+  const { histories } = JSON.parse(content("core-v2-vectors"));
+  for (const visits of histories) {
+    const sales = visits.map(v => v.sale).filter(Boolean);
+    const row = [visits.map(v => v.budget).join(", "), visits.map(v => v.ask).join(", "),
+      sales.map(s => s.payment).join(", "), sales.at(-1).next.floorPrice,
+      sales.reduce((sum, sale) => sum + BigInt(sale.payment), 0n)];
+    assert(guide.includes(`| ${row.join(" | ")} |`), "pricing guide must match the released histories");
+  }
 });
 
 function oneDocument(content, json = false) {
@@ -166,12 +196,17 @@ test("Node documents work without RPC configuration; standalone client downloads
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   copyFileSync(new URL("smoke-public-access.py", import.meta.url), join(dir, "client.py"));
   const { stdout } = await promisify(execFile)("python3", ["client.py", base, "--save-dir", "downloads"], { cwd: dir, timeout: 30000 });
-  assert.match(stdout, /10 complete downloads/);
+  const expectedSummary = `PASS: ${sourceEntries(index).length} complete downloads`;
+  assert(stdout.includes(expectedSummary));
   assert.match(stdout, /all network access disabled during analysis/);
   const offline = await promisify(execFile)("python3", ["client.py", "--offline-dir", "downloads"], { cwd: dir, timeout: 10000 });
-  assert.match(offline.stdout, /10 complete downloads/);
-  const selected = await promisify(execFile)("python3", ["client.py", base, "--ids", "core-api", "core-abi", "--save-dir", "selected"], { cwd: dir, timeout: 30000 });
+  assert(offline.stdout.includes(expectedSummary));
+  const selected = await promisify(execFile)("python3", ["client.py", base, "--ids", "calibration-v2", "core-v2-vectors", "--save-dir", "selected"], { cwd: dir, timeout: 30000 });
   assert.match(selected.stdout, /2 complete downloads/);
+  assert.match(readFileSync(join(dir, "selected", "calibration-v2.md"), "utf8"), /Four visits/);
+  assert.equal(JSON.parse(readFileSync(join(dir, "selected", "core-v2-vectors.json"), "utf8")).histories.length, 2);
+  assert.match(readFileSync(join(dir, "downloads", "auction-calibration.md"), "utf8"), /Return the decision table/);
+  assert.match(readFileSync(join(dir, "downloads", "auction-calibration-example.md"), "utf8"), /0\.005384615 ETH/);
   assert.match(readFileSync(join(dir, "downloads", "core-api.md"), "utf8"), /floorPrice/);
   assert(readFileSync(join(dir, "downloads", "core-abi.json"), "utf8").includes('"advance"'));
 });
@@ -186,10 +221,12 @@ test("Node rejects invalid requests before RPC and wrong-chain verification fail
   const port = await listen(rpc); t.after(() => { rpc.closeAllConnections(); rpc.close(); });
   const base = await startPreview(t, { PULSE_RPC_URL: `http://127.0.0.1:${port}` });
   const call = body => fetch(base + "/api/call", { method: "POST", headers: { "X-Pulse-Playground": "1" }, body: JSON.stringify(body) });
-  assert.equal((await call({ function: "initialize", config: { k: "-1", genesisPrice: "1000", genesisFloor: "900", pts: "1" }, startTime: "1000" })).status, 400);
+  const config = { initAsk: "1000", initFloor: "100", k: "10000", pts: "100", premiumCap: "100", floorCap: "100" };
+  assert.equal((await call({ function: "initialize", config: { ...config, k: "-1" }, startTime: "1000" })).status, 400);
   assert.deepEqual(methods, []);
   assert.equal((await fetch(base + "/api/status")).status, 503);
   assert.deepEqual(methods, ["eth_chainId"]);
-  assert.equal((await call({ function: "initialize", config: { k: "600", genesisPrice: "1000", genesisFloor: "900", pts: "1" }, startTime: "1000" })).status, 503);
+  assert.equal((await call({ function: "initialize", config, startTime: "1000" })).status, 503);
+  assert.equal((await fetch(base + "/docs/documents/core-v2-design.json")).status, 200);
   assert.equal((await fetch(base + "/docs/documents/core-api.json")).status, 200);
 });

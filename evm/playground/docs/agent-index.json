@@ -1,6 +1,6 @@
 {
   "schema": "pulse.public-knowledge-index/v1",
-  "version": "2026-12-17-r17-art",
+  "version": "2026-12-18-r19-core-v2",
   "language": "en",
   "purpose": "Public, read-only discovery for visitors using their own agents.",
   "publication": {
@@ -33,18 +33,20 @@
       "projectIntent": "proposition",
       "siteBehavior": "site-documentation",
       "coreSemantics": "core-specification",
+      "parameterSelection": "calibration-guide",
       "referenceIntegration": "integration-reference",
       "releasedCodeAndDeployment": "contract-release",
       "projectListing": "directory-editorial",
       "serviceAvailability": "gateway-status"
     },
     "distinctions": [
-      "The proposition is not a guarantee of equilibrium, sales, or a supply cap.",
-      "Core V1 is stateless. initialize, quote, advance, and version are pure calculations; advance does not persist a sale.",
+      "Pulse makes no promise of equilibrium, sales or a fixed supply cap.",
+      "The current playground uses Core V2. Use calibration-v2 for pricing, core-v2-design for the rule and core-v2-precision for integer bounds. The signed design predates the release. Use core-v2-sepolia for recorded deployment evidence.",
+      "Frozen Core V1 documents and the V1 calibration skill cover earlier integrations. Match each application to its documented version. Never mix Core settings, addresses or ABIs across versions.",
+      "Both versions of Core are stateless. An advance calculation cannot settle or persist a purchase.",
       "The shared Core release and the website release have separate identities.",
-      "A playground purchase is hypothetical, not an on-chain transaction or current application quote.",
-      "Applications own configuration, activation, state, payments, delivery, and events. Their rules and deployments require their own evidence.",
-      "Inshell PATH auction documentation describes a downstream application and does not override the shared Core V1 specification."
+      "A playground purchase is hypothetical. It provides no evidence of application activity.",
+      "Applications own configuration, activation, state, payments, delivery and events. Their rules and deployments require their own evidence. PATH uses a separate implementation in its recorded standalone release."
     ],
     "chainFacts": [
       "network",
@@ -57,20 +59,79 @@
   "documents": [
     {
       "id": "proposition",
-      "title": "Pulse proposition, DAA, and Core V1 use cases",
+      "title": "Pulse, the Dutch auction and the artist’s tradeoff",
       "url": "/docs/pulse.md",
       "authority": "proposition",
-      "useFor": "Why Pulse exists, how waiting and buying shape prices, why an artist might welcome a smaller edition, and how Core V1 applies the proposition.",
-      "sha256": "3cae49880787d5500e991510e3516363bd1244d816eae8c2129ebae93afff41a",
+      "useFor": "Why waiting and buying matter, what buying activity shows, what makes a DAA, and how V2 differs from V1.",
+      "sha256": "7740c972c67019d2d2b2fdbc2d07bb0d2ca8c462de120b4a6c609e54e5579ba1",
       "assets": []
     },
     {
       "id": "playground",
-      "title": "Site, simulation, directory, and privacy",
+      "title": "Core V2 playground, directory and privacy",
       "url": "/docs/playground.md",
       "authority": "site-documentation",
-      "useFor": "Visitor features, hypothetical purchases, local scenarios, privacy, browser analytics retirement, edge reporting, and the limits of the directory and gateway status.",
-      "sha256": "3752b1042a782cedd1c864673169387bb2912f8cff34330ae12239db81912a0c",
+      "useFor": "Hypothetical purchases, local previews, Sepolia checks, scenario storage, browser analytics retirement, edge reporting and limits of the directory and gateway status.",
+      "sha256": "ca578f1ba41fa13fec627b6ffdb09dae785f881546ff53044741462953d1f730",
+      "assets": []
+    },
+    {
+      "id": "calibration-v2",
+      "title": "Calibrate a Pulse Core V2 auction",
+      "url": "/docs/calibration-v2.md",
+      "authority": "calibration-guide",
+      "useFor": "Compare the six inputs in ticks and seconds, waiting times, temporary premiums, permanent floor steps and tradeoffs across two example histories.",
+      "sha256": "dd3c9b6dd6bf88d8c8c9e96717da420779590c7ce8027cf4f7d2afc30cf5a2f5",
+      "assets": []
+    },
+    {
+      "id": "core-v2-design",
+      "title": "Core V2 signed mathematical design",
+      "url": "https://raw.githubusercontent.com/inshell-art/pulse/291e2cc0098acf21840d85fbb884d26a7190d092/docs/evm/pulse-next-design.md",
+      "sourceCommit": "291e2cc0098acf21840d85fbb884d26a7190d092",
+      "authority": "core-specification",
+      "useFor": "The six inputs, integer formulas, consecutive-payment rule and four visits. The sign-off describes requirements before release. See core-v2-sepolia for the later verification record.",
+      "sha256": "73134fab82a78df3d5c3f51b454911222793a0f2ca2ba919999c67da0aa3a708",
+      "assets": []
+    },
+    {
+      "id": "core-v2-precision",
+      "title": "Core V2 integer precision and configuration checks",
+      "url": "https://raw.githubusercontent.com/inshell-art/pulse/291e2cc0098acf21840d85fbb884d26a7190d092/docs/evm/pulse-core-v2-precision.md",
+      "sourceCommit": "291e2cc0098acf21840d85fbb884d26a7190d092",
+      "authority": "core-specification",
+      "useFor": "Units, numerical limits, rounding and the evidence each project must supply for configuration and settlement.",
+      "sha256": "ebf0fcc0e547a9dbe77ee13cba681182261b0ae222ac8cc32d78fb17355167e9",
+      "assets": []
+    },
+    {
+      "id": "integration-v2",
+      "title": "Core 2.0.0 integration and release guide",
+      "url": "https://raw.githubusercontent.com/inshell-art/pulse/291e2cc0098acf21840d85fbb884d26a7190d092/evm/releases/pulse-core-v2/README.md",
+      "sourceCommit": "291e2cc0098acf21840d85fbb884d26a7190d092",
+      "authority": "integration-reference",
+      "useFor": "Bind the V2 interface on Sepolia, interpret calculations and handle state, payment, limits and rollback in a consumer.",
+      "sha256": "ec42b5ad9d44c65e905c94fbaf234c513becda056d3137e986d20dec25253d84",
+      "assets": []
+    },
+    {
+      "id": "auction-calibration",
+      "title": "Calibrate a Pulse Core V1 auction",
+      "url": "https://raw.githubusercontent.com/inshell-art/pulse/801374978686640fd3a6ae3ad6ab99667e29c30d/.agents/skills/pulse-auction-calibration/SKILL.md",
+      "sourceCommit": "801374978686640fd3a6ae3ad6ab99667e29c30d",
+      "authority": "calibration-guide",
+      "useFor": "V1 only. Turn the owner's intended opening price, floor, waiting time, and post-sale increase into constraints and a decision table. For numbers and a worked example, see auction-calibration-example.",
+      "sha256": "a5b4c3396322fa7e6ab8e17d7a5074a2c512c7a043b7419a5484b2b25d3c91fe",
+      "assets": []
+    },
+    {
+      "id": "auction-calibration-example",
+      "title": "Core V1 calibration math and worked pricing example",
+      "url": "https://raw.githubusercontent.com/inshell-art/pulse/801374978686640fd3a6ae3ad6ab99667e29c30d/.agents/skills/pulse-auction-calibration/references/v1-calibration.md",
+      "sourceCommit": "801374978686640fd3a6ae3ad6ab99667e29c30d",
+      "authority": "calibration-guide",
+      "useFor": "V1 only. Compare powers of ten for k and pts. The hypothetical example opens at 0.0055 ETH with a 0.005 ETH floor and compares premium half-times, one-minute asks, and increases after a sale.",
+      "sha256": "a9c89fb5fd9b848980837c0a001fe791a85f973bdac5305debf3816e0250bda1",
       "assets": []
     },
     {
@@ -79,29 +140,69 @@
       "url": "https://raw.githubusercontent.com/inshell-art/pulse/a08ec26e396b9d3e20ccebd8871f176368bcd713/docs/evm/pulse-core-api.md",
       "sourceCommit": "a08ec26e396b9d3e20ccebd8871f176368bcd713",
       "authority": "core-specification",
-      "useFor": "Exact tuple types, integer calculations, initialize/quote/advance, accepted inputs, errors, and precedence. Historical task notes are not current application deployment evidence.",
+      "useFor": "V1 only. Exact tuple types, integer calculations, initialize/quote/advance, accepted inputs, errors, and precedence. Historical task notes are not current application deployment evidence.",
       "sha256": "6faa430c09e64bbfa2ff46c381bf70a4754accac40124718fd8d5f85cb82c720",
       "assets": []
     },
     {
       "id": "integration",
-      "title": "Reference application integration",
+      "title": "Core V1 reference application integration",
       "url": "https://raw.githubusercontent.com/inshell-art/pulse/a08ec26e396b9d3e20ccebd8871f176368bcd713/docs/evm/pulse-core-integration.md",
       "sourceCommit": "a08ec26e396b9d3e20ccebd8871f176368bcd713",
       "authority": "integration-reference",
-      "useFor": "Shared-Core binding and application responsibilities, including state, payment, activation, events, and rollback. This is a test harness pattern, not a production application or mandatory allowlist design.",
+      "useFor": "V1 only. Shared-Core binding and application responsibilities, including state, payment, activation, events, and rollback. This is a test harness pattern, not a production application or mandatory allowlist design.",
       "sha256": "3ad6ed80d7a9526dca2073960af1436fa33ade18b0485b82bb147aeb99eaac41",
       "assets": []
     }
   ],
   "releases": [
     {
+      "id": "core-v2-build",
+      "title": "Core 2.0.0 reviewed build manifest",
+      "url": "https://raw.githubusercontent.com/inshell-art/pulse/291e2cc0098acf21840d85fbb884d26a7190d092/evm/releases/pulse-core-v2/manifest.json",
+      "sourceCommit": "291e2cc0098acf21840d85fbb884d26a7190d092",
+      "authority": "contract-release",
+      "useFor": "V2 compiler settings, bytecode identity and artifact digests.",
+      "sha256": "3f8a11be033312114ce9807c53e2b3447861b20242e906536d689c7aa1af9da3",
+      "assets": []
+    },
+    {
+      "id": "core-v2-sepolia",
+      "title": "Core 2.0.0 Sepolia deployment record",
+      "url": "https://raw.githubusercontent.com/inshell-art/pulse/291e2cc0098acf21840d85fbb884d26a7190d092/evm/releases/pulse-core-v2/sepolia.json",
+      "sourceCommit": "291e2cc0098acf21840d85fbb884d26a7190d092",
+      "authority": "contract-release",
+      "useFor": "Recorded V2 address, network, deployment transaction, finality, source verification and precision evidence. This record establishes no mainnet deployment.",
+      "sha256": "51ac9050cc10f25d903a6191adbce38d56e2ec12ee8f1193bb27e692ec432a43",
+      "assets": []
+    },
+    {
+      "id": "core-v2-abi",
+      "title": "Core 2.0.0 ABI",
+      "url": "https://raw.githubusercontent.com/inshell-art/pulse/291e2cc0098acf21840d85fbb884d26a7190d092/evm/releases/pulse-core-v2/IPulseCoreV2.abi.json",
+      "sourceCommit": "291e2cc0098acf21840d85fbb884d26a7190d092",
+      "authority": "contract-release",
+      "useFor": "V2 configuration and state fields, methods, return values and errors.",
+      "sha256": "245f5989843fa873d832328c2971cb60ebd8e900a6b5a3e7e9f0aad276d13a2a",
+      "assets": []
+    },
+    {
+      "id": "core-v2-vectors",
+      "title": "Core 2.0.0 four-visit examples",
+      "url": "https://raw.githubusercontent.com/inshell-art/pulse/291e2cc0098acf21840d85fbb884d26a7190d092/evm/releases/pulse-core-v2/vectors.json",
+      "sourceCommit": "291e2cc0098acf21840d85fbb884d26a7190d092",
+      "authority": "contract-release",
+      "useFor": "Exact V2 example settings, visit times, budgets, quotes, successful payments and resulting states. These are hypothetical histories.",
+      "sha256": "4d11b39cea7c76e9f1353ef80fa219c4ca6ed45a34eeff32b272964eb837d459",
+      "assets": []
+    },
+    {
       "id": "core-build",
       "title": "Core V1 reviewed build manifest",
       "url": "https://raw.githubusercontent.com/inshell-art/pulse/a08ec26e396b9d3e20ccebd8871f176368bcd713/evm/releases/pulse-core-v1/manifest.json",
       "sourceCommit": "a08ec26e396b9d3e20ccebd8871f176368bcd713",
       "authority": "contract-release",
-      "useFor": "Approved compiler, code hashes, ABI and artifact digests. This build manifest does not itself assert a deployment.",
+      "useFor": "V1 only. Approved compiler, code hashes, ABI and artifact digests. This build manifest does not itself assert a deployment.",
       "sha256": "9a188cfcf503aa94607c76311f222fb45300697dadb6dd62064d000533c32723",
       "assets": []
     },
@@ -111,7 +212,7 @@
       "url": "https://raw.githubusercontent.com/inshell-art/pulse/a08ec26e396b9d3e20ccebd8871f176368bcd713/evm/releases/pulse-core-v1/sepolia.json",
       "sourceCommit": "a08ec26e396b9d3e20ccebd8871f176368bcd713",
       "authority": "contract-release",
-      "useFor": "Recorded network, chain ID, Core address, code identity, deployment and rehearsal evidence. No Ethereum mainnet deployment is established by this record.",
+      "useFor": "V1 only. Recorded network, chain ID, Core address, code identity, deployment and rehearsal evidence. No Ethereum mainnet deployment is established by this record.",
       "sha256": "5f2a1e6c19fa2b6544f788c8cd4730273e57afa2dab12cfe1cb4bf7532ec3167",
       "assets": []
     },
@@ -121,7 +222,7 @@
       "url": "https://raw.githubusercontent.com/inshell-art/pulse/a08ec26e396b9d3e20ccebd8871f176368bcd713/evm/releases/pulse-core-v1/IPulseCore.abi.json",
       "sourceCommit": "a08ec26e396b9d3e20ccebd8871f176368bcd713",
       "authority": "contract-release",
-      "useFor": "Machine-readable function and error interface for the released Core.",
+      "useFor": "V1 only. Machine-readable function and error interface for the released Core.",
       "sha256": "bfeef88bd7a25cfc85e54b25ea454ce28cfb92ca4473278c8eac5ab5eb049f6d",
       "assets": []
     },
@@ -131,7 +232,7 @@
       "url": "https://raw.githubusercontent.com/inshell-art/pulse/a08ec26e396b9d3e20ccebd8871f176368bcd713/evm/releases/pulse-core-v1/README.md",
       "sourceCommit": "a08ec26e396b9d3e20ccebd8871f176368bcd713",
       "authority": "contract-release",
-      "useFor": "How to consume and verify the released Core artifacts.",
+      "useFor": "V1 only. How to consume and verify the released Core artifacts.",
       "sha256": "05adc7bc40f1b9ecc231e67d72e0e82055a01164e23a7dd3bbd673c6d988d255",
       "assets": []
     },
@@ -141,7 +242,7 @@
       "url": "https://raw.githubusercontent.com/inshell-art/pulse/5f0b89b6638f87a97e2e282986392421cd0a7f6a/docs/site/release-v1.0.1.md",
       "sourceCommit": "5f0b89b6638f87a97e2e282986392421cd0a7f6a",
       "authority": "site-documentation",
-      "useFor": "The latest recorded website release at this index revision. Local preview changes may be newer; this does not change Core V1.",
+      "useFor": "Historical website changes in v1.0.1. The playground and Core releases have since changed.",
       "sha256": "f577cc70278650153d00559656312d60b0f804ac880971b3237bf9652a22c78d",
       "assets": []
     }
@@ -153,19 +254,19 @@
       "url": "/projects.json",
       "authority": "directory-editorial",
       "useFor": "Discover projects and follow their own public evidence. Respect each entry status and checkedAt; listing is optional and does not prove a current shared-Core integration or live auction.",
-      "sha256": "7406e3e1d066b23bb6d6b471f9604c291fda79c1e29ce7a1fb414d742884004f",
+      "sha256": "ca7388e0132e759af3a2721ed7822d4427fbb3cbd29c3989309f7a6e32933435",
       "assets": []
     }
   ],
   "liveReadOnlyResources": [
     {
       "id": "core-gateway-status",
-      "title": "Sepolia calculator gateway status",
+      "title": "Core V2 Sepolia calculator gateway status",
       "url": "/api/status",
       "method": "GET",
       "authority": "gateway-status",
       "stateChanging": false,
-      "useFor": "Whether the site gateway can verify its configured Sepolia Core identity. Not auction state, price, or sale history.",
+      "useFor": "Whether the gateway verified the configured Sepolia Core V2 identity. This endpoint provides no sale history, application state or current price.",
       "freshness": "Production verification may be cached up to five minutes per Worker instance; local verification occurs on the first gateway request and is retained for that process. No observation block or verification time is returned."
     }
   ],
@@ -175,22 +276,27 @@
       "topics": [
         "proposition",
         "playground",
-        "core-api",
-        "integration"
+        "calibration-v2",
+        "core-v2-design",
+        "core-v2-precision",
+        "integration-v2",
+        "core-v2-vectors",
+        "core-v2-sepolia"
       ]
     },
     {
       "route": "/projects",
       "topics": [
         "projects",
-        "integration"
+        "integration",
+        "integration-v2"
       ]
     }
   ],
   "documentDownloads": {
     "schema": "pulse.public-document/v1",
     "specification": "/docs/document-format.md",
-    "scope": "Complete text of the ten reviewed indexed static sources, one file per source; not a repository dump. Related references and optional live resources are separate.",
+    "scope": "Each download contains the complete text of one reviewed static source. Related references and optional live resources are separate.",
     "storage": "Primary workflow: ordinary direct HTTP download to the agent’s own authorized workspace, followed by local parsing and reading. Use available permitted tools; no particular shell, plugin, or installation is required. If file storage or HTTP retrieval is unavailable, report the limitation rather than claiming this workflow completed.",
     "liveResources": "Outside required document coverage. Live chain or application-state verification requires a distinct user request; do not fetch status or execute playground calculations for ordinary documentation questions."
   },

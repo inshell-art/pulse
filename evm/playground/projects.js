@@ -31,9 +31,12 @@ async function loadProjects() {
     for (const project of directory.projects) {
       const projectUrl = publicLink(project.url);
       const evidenceUrl = publicLink(project.evidenceUrl);
-      const auctionUrl = publicLink(project.auctionUrl);
+      const live = project.stage === "live";
+      const publicTest = project.stage === "public-testnet";
+      const auctionUrl = live || publicTest ? publicLink(project.auctionUrl) : null;
       if (!projectUrl || !evidenceUrl) continue;
-      if (project.stage === "live" && auctionUrl) liveCount++;
+      if ((live || publicTest) && !auctionUrl) continue;
+      if (live) liveCount++;
       const card = document.createElement("article");
       card.className = "project-card";
       const heading = document.createElement(compactProjects ? "h3" : "h2");
@@ -49,22 +52,25 @@ async function loadProjects() {
         titleRow.className = "project-title-row";
         titleRow.append(heading, top);
         card.append(titleRow, summary);
-        if (project.stage === "live" && auctionUrl) card.append(projectAnchor("Auction ↗", auctionUrl));
+        if (live) card.append(projectAnchor("Auction ↗", auctionUrl));
         projectList.append(card);
         continue;
       }
       const meta = document.createElement("div");
       meta.className = "project-meta";
       const check = document.createElement("span");
-      check.textContent = `Checked ${project.checkedAt}`;
-      meta.append(projectAnchor("Project ↗", projectUrl), projectAnchor("Evidence ↗", evidenceUrl), check);
-      if (auctionUrl) meta.append(projectAnchor("Auction ↗", auctionUrl));
+      check.textContent = `Sources checked ${project.checkedAt}`;
+      meta.append(projectAnchor("Project ↗", projectUrl), projectAnchor("Integration notes ↗", evidenceUrl), check);
+      if (auctionUrl) meta.append(projectAnchor(live ? "Auction ↗" : "Test auction ↗", auctionUrl));
       card.append(heading, top, summary, meta);
       projectList.append(card);
     }
     if (!projectList.children.length) throw new Error("No valid entries");
-    if (liveCount > 0) directoryStatus.textContent = `${liveCount} project auction${liveCount === 1 ? "" : "s"} listed as live.`;
+    directoryStatus.textContent = liveCount
+      ? `${liveCount} project auction${liveCount === 1 ? "" : "s"} listed as live.`
+      : "No live auctions are listed.";
   } catch {
+    directoryStatus.textContent = "";
     projectList.replaceChildren();
     const error = document.createElement("p");
     error.textContent = "Project notes are unavailable right now. You can still explore the source or suggest a project on GitHub.";

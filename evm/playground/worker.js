@@ -1,12 +1,9 @@
-import { Interface, keccak256 } from "ethers";
-import release from "../releases/pulse-core-v1/sepolia.json" with { type: "json" };
-import abi from "../releases/pulse-core-v1/IPulseCore.abi.json" with { type: "json" };
-import { errorNames, uint, config, state, wireState } from "./core-api.js";
+import { keccak256 } from "ethers";
+import { calculateResponse, coreStatus, currentCore, errorNames, safeErrors } from "./core-api.js";
 import { publicAssets } from "./public-assets.js";
 
 import { projectsRegionBit, markMeasurementHtml } from "./measurement-region.js";
 
-const core = new Interface(abi);
 const endpoints = ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.gateway.tenderly.co"];
 const paths = new Map([...publicAssets].map(([route, [, , asset]]) => [route, asset]));
 const headers = {
@@ -15,7 +12,6 @@ const headers = {
   "Referrer-Policy": "no-referrer",
   "Content-Security-Policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
 };
-const safeErrors = new Set(["Invalid unsigned integer input", "Input exceeds its ABI width", "Missing curve settings", "Missing curve state", "Request is too large", "Unknown calculation", ...errorNames]);
 const json = (value, status = 200) => Response.json(value, { status, headers });
 
 // These bounded counters protect each isolate; they are not a global quota.
@@ -24,7 +20,7 @@ export function createWorker(fetchRpc = fetch) {
   let windowStart = 0, count = 0, active = 0;
   const clients = new Map();
 
-  async function rpc(url, method, params) {
+  async function rpc(core, url, method, params) {
     const response = await fetchRpc(url, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -36,7 +32,7 @@ export function createWorker(fetchRpc = fetch) {
       const data = body.error.data;
       if (typeof data === "string") {
         let decoded;
-        try { decoded = core.parseError(data); } catch { /* Untrusted RPC error. */ }
+        try { decoded = core.iface.parseError(data); } catch { /* Untrusted RPC error. */ }
         if (errorNames.has(decoded?.name)) throw new Error(decoded.name);
       }
       throw new Error("Sepolia unavailable");
@@ -45,26 +41,28 @@ export function createWorker(fetchRpc = fetch) {
     return body.result;
   }
 
-  async function verify(url) {
-    const cached = verified.get(url);
+  async function verify(core, url) {
+    const { release, iface } = core;
+    const key = `${release.address}:${url}`;
+    const cached = verified.get(key);
     if (cached && cached.until > Date.now()) return cached.promise;
     const promise = (async () => {
-      if (BigInt(await rpc(url, "eth_chainId", [])) !== BigInt(release.chainId)) throw new Error("Wrong chain");
-      if (keccak256(await rpc(url, "eth_getCode", [release.address, "latest"])) !== release.runtimeCodeHash) throw new Error("Wrong Core");
-      const version = await rpc(url, "eth_call", [{ to: release.address, data: core.encodeFunctionData("version") }, "latest"]);
-      if (core.decodeFunctionResult("version", version)[0] !== release.versionId) throw new Error("Wrong version");
+      if (BigInt(await rpc(core, url, "eth_chainId", [])) !== BigInt(release.chainId)) throw new Error("Wrong chain");
+      if (keccak256(await rpc(core, url, "eth_getCode", [release.address, "latest"])) !== release.runtimeCodeHash) throw new Error("Wrong Core");
+      const version = await rpc(core, url, "eth_call", [{ to: release.address, data: iface.encodeFunctionData("version") }, "latest"]);
+      if (iface.decodeFunctionResult("version", version)[0] !== release.versionId) throw new Error("Wrong version");
     })();
-    verified.set(url, { promise, until: Date.now() + 300_000 });
-    try { await promise; } catch (error) { verified.delete(url); throw error; }
+    verified.set(key, { promise, until: Date.now() + 300_000 });
+    try { await promise; } catch (error) { verified.delete(key); throw error; }
   }
 
-  async function calculate(method, args) {
+  async function calculate(core, method, args) {
     for (const url of endpoints) {
       try {
-        await verify(url);
+        await verify(core, url);
         if (!method) return;
-        const result = await rpc(url, "eth_call", [{ to: release.address, data: core.encodeFunctionData(method, args) }, "latest"]);
-        return core.decodeFunctionResult(method, result);
+        const result = await rpc(core, url, "eth_call", [{ to: core.release.address, data: core.iface.encodeFunctionData(method, args) }, "latest"]);
+        return core.iface.decodeFunctionResult(method, result);
       } catch (error) {
         if (errorNames.has(error.message)) throw error;
       }
@@ -114,20 +112,10 @@ export function createWorker(fetchRpc = fetch) {
         active++;
         try {
           if (!isCall) {
-            await calculate();
-            return json({ network: release.network, chainId: release.chainId, address: release.address,
-              runtimeCodeHash: release.runtimeCodeHash, version: release.semanticsVersion, verified: true });
+            await calculate(currentCore);
+            return json(coreStatus);
           }
-          const body = await readBody(request);
-          const curve = config(body.config);
-          if (body.function === "initialize") {
-            const [initial] = await calculate("initialize", [curve, uint(body.startTime, 64)]);
-            return json({ state: wireState(initial) });
-          }
-          if (body.function !== "quote" && body.function !== "advance") throw new Error("Unknown calculation");
-          const result = await calculate(body.function, [curve, state(body.state), uint(body.timestamp, 64)]);
-          return json(body.function === "quote" ? { ask: result[0].toString() } :
-            { ask: result[0].toString(), nextState: wireState(result[1]) });
+          return json(await calculateResponse(await readBody(request), calculate));
         } catch (error) {
           const inputError = safeErrors.has(error.message);
           return json({ error: inputError ? error.message : "Sepolia calculation failed" }, inputError || error instanceof SyntaxError ? 400 : 503);

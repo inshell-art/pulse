@@ -1,17 +1,12 @@
 # Pulse: the proposition
 
-Authority: project intent and the continuous mathematical proposition. For exact contract behavior, use the indexed Core V1 specification and release artifacts.
+Can a public rule let collectors shape the price of an edition while the artist gets on with the next work?
 
-Pulse asks whether a transparent price–time rule can respond to supply and demand without an auctioneer continually adjusting the price. Its central idea is **waiting drops, buying pumps**.
+**Waiting can lower the ask. Buying can lift it.** A Dutch auction lets the price fall toward a floor. A purchase ends that auction and opens the next one. The Price–Time Scale (PTS) turns the wait into a target premium above the amount paid. In Core V2 the actual premium can round down to zero, so the next copy can open at the price just paid.
 
-- A Dutch auction supplies the drop. In the continuous model, `p(t) = B + k / (t − A)` for `t > A`, where B is the floor and A is the time anchor.
-- The Price–Time Scale (PTS) supplies the target increase after a purchase: `R = PTS × waiting time`. A longer wait targets a larger increase above the price paid. It does not necessarily produce a higher absolute next ask, because the purchase price has been falling.
+The artist chooses the rules in advance. If the application holds them fixed, the result is a **Decentralized Automatic Auction (DAA)**. No auctioneer adjusts the curve to steer the outcome. Interest may grow, settle or fade. The rule guarantees neither a sale nor a market equilibrium.
 
-Each purchase starts a new descending curve. As the cycle repeats, participants shape the price through when they buy and how long they wait.
-
-With these rules public and fixed before launch, Pulse becomes a **Decentralized Automatic Auction (DAA)**. Neither an operator nor an adaptive mechanism rewrites the rules to steer the outcome. Demand may grow, settle, or fade; success and failure are both outcomes to learn from.
-
-This is a proposition for price discovery, not a proof that the price converges to equilibrium or that a project will succeed.
+Read buying activity through **how many units sell and how quickly**, alongside the prices people paid. Twenty sales in ten minutes show activity at those prices even if the ask barely moves. A large jump after a month of silence still records one sale. Two purchases can come from the same person.
 
 ## An honor for the artist
 
@@ -19,18 +14,14 @@ This is a proposition for price discovery, not a proof that the price converges 
 
 Art need not follow the logic of a consumer product. For an artist, the honor can lie in the price collectors are willing to pay, even if fewer copies sell and total receipts fall. A price records a choice. It cannot measure the worth of the art.
 
-## Theory and implementation
+## What changes in Core V2
 
-Core V1 chooses `next floor = previous sale price`. This floor ratchet is a practical policy intended to keep the implementation simple and constrain further issuance through price. It is distinct from the central drop/pump proposition. It guarantees neither a fixed supply cap nor an eventual end to sales.
+**Opening price.** Core V1 derives a whole-second time anchor from a target price. Core V2 opens exactly at `initAsk`. Take an opening target or ask of 1,000 ticks, floor 100, `k` 10,000, PTS 100, start timestamp 1,000 and both V2 caps 100. Without a purchase, V1 quotes 1,009 ticks at opening and 534 after 12 seconds. V2 quotes 1,000 and 532.
 
-Each project must enforce the commitment to public, fixed rules in its own auction contract. Using Pulse Core alone does not make an application immutable.
+**Floor.** To isolate the floor rule, suppose the first payment were 532 ticks in both versions. V1 would set the next floor to 532. V2 would leave it at 100. From the second purchase onward, V2 uses the lower of two consecutive payments to calculate a limited step toward that price.
 
-In the continuous curve, the price remains above the floor at finite time. Core V1 uses integer seconds and payment units; after sufficient waiting its increment can round down to zero, leaving the next floor unchanged. Exact rounding, limits, and errors belong to the Core specification.
+**Premium.** Core V2 sets the target to `PTS × max(1, seconds waited)`. Only this target uses a one-second minimum. The quote uses the actual elapsed time. The next auction opens at the payment plus a capped premium. The floor step is already inside that price. Either increase can round down to zero.
 
-## Where Pulse Core V1 fits
+For an artist releasing an edition, the tradeoff is real. Two sustained payments can put a work beyond the next collector’s budget. That can mean fewer copies and lower gross receipts. The [four visits in the pricing guide](calibration-v2.md#four-visits-one-changed-budget) show one way it can happen. There is no fixed edition cap or required end date in Core.
 
-These uses suit Core V1’s floor ratchet: each sale sets the next floor, and that baseline cannot fall. Other implementations of the Pulse proposition may choose a different floor policy.
-
-In experimental art, buying, waiting, and the price history can become part of a work released in editions. Core V1 can also be studied through simulations or separate auctions with different fixed settings: how do PTS and the floor ratchet affect further participation?
-
-These projects are ready to welcome success, accept failure, and learn from either. Application contracts own the auction; Core V1 supplies only the calculations.
+Core calculates prices. Each application enforces its own rules, keeps its own auction state and handles settlement. A project’s choice of Core version and its current sales require evidence from that project.

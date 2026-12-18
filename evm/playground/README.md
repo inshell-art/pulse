@@ -6,13 +6,13 @@ Both pages follow the system light/dark preference automatically, including char
 
 The public site is **https://pulse.inshell.art**, served by the Cloudflare Worker `pulse-site`. First published on 2026-09-26, with HTTPS routes and read-only Sepolia Core calculations verified. Latest tagged website release: [`pulse-site-v1.0.2`](https://github.com/inshell-art/pulse/tree/pulse-site-v1.0.2), commit `32adfe39e1bf775f387ddab698780f256ed0cc81`. The October 16 static review confirmed index r7 is already published. The October 31 release added optional consent-first analytics and shipped the Issues configuration; see [Publish on Cloudflare](#publish-on-cloudflare). The November 1 release names that optional analytics in the indexed privacy text (index `2026-11-01-r8`). Local preview remains available for development.
 
-The narrative separates the proposition (waiting drops, buying pumps), its mechanisms (Dutch auction decay and Price–Time Scale), and Core V1's practical floor policy (next floor equals previous sale price). A dedicated **Pulse Core implementation** section follows the lab, before the Core V1 use cases. It explains the floor ratchet, its simplicity and intended constraint on further issuance, and the separation between Core's calculations and application-owned state. The ratchet is a practical choice, not a requirement of the broader proposition, a fixed supply cap, or a guarantee that sales eventually stop. The waiting-time convention and V1-specific mathematics sit in a collapsed disclosure here. The Sepolia-call and rounding footnotes also live here, linked from the lab’s calculation readouts. Core V1 attribution, network verification status, the explorer link, and RPC details are grouped here too. The lab keeps the experiment, controls, results, a brief privacy note, and plain-language notices for pending calculations, local previews, or service failures. The lab demonstrates this released V1 policy.
+The home page starts with an artist’s pricing question. The mechanism and its market interpretation (DAA) lead to a simulation, then **What stays after a sale?** explains the specific policy in [Core V2](../releases/pulse-core-v2/). The temporary premium is capped. The first purchase leaves the floor unchanged. Each later step uses the lower of two consecutive payments. The example explains how an early sale can reduce both the final edition size and gross receipts.
 
-The home page reads as one column: question → proposition → examination. Its opening states the supply–demand question; one highlighted equation connects the waiting time with the Price–Time Scale. The proposition’s continuous drop and PTS equations sit in its mathematics disclosure; the floor-dependent next-curve equation and integer calculations belong to the implementation section. The lab leads with one chart and a plain-language result; calculation details, rule settings, and purchase history are optional disclosures. The mechanism explanation flows from waiting and buying into their market meaning: participants shape the price under public, fixed rules. **Decentralized Automatic Auction (DAA)** names that conclusion, with success and failure both treated as outcomes to learn from. The optional mathematics follows this complete narrative. The Core implementation section explains that each project must enforce the commitment in its own application; the stateless calculator alone cannot guarantee it. The `#daa` link remains available. The **Where Pulse Core V1 fits** section follows Core implementation, scoping the examples to V1’s floor ratchet rather than the broader proposition. It distinguishes experimental art that makes the auction part of the work from studies of Core V1 through simulations or separate auctions with different fixed settings. A compact project list follows, with a name, stage, and one-line description per project. The header jumps to this section; `/projects` retains the full summaries and evidence links. Both views use the same `projects.json` data. A compact **Build with Pulse** section follows the projects, explaining shared-Core calls and source-library imports, with links to integration instructions, the calculation source, and the Core V1 release. The header links to both sections; Build is the final section. A simulated purchase leaves the clock at the purchase instant so the immediate price jump is visible; the visitor moves time forward to make the next purchase.
+The [pricing guide](docs/calibration-v2.md) uses the two released histories. The [project directory](projects.json) identifies the contract each application actually uses. An application remains responsible for its own rules, state, payments and delivery. This site change does not migrate existing auctions.
 
 ## Ask your agent
 
-Both pages have a compact **Ask your agent about Pulse** guidance strip immediately below the header. **Get prompt** expands the copyable prompt and links to `/docs/agent-index.json` and `/docs/agent-prompt.txt`. The prompt points to the current origin, so local previews use their own unpublished index. Clipboard failure selects the visible prompt for manual copying. The public prompt file uses the canonical `https://pulse.inshell.art` URL.
+The site-wide Agent Art Protocol control **Ask your Agent about Pulse** appears below the hero on Home and below the header on Projects. ChatGPT and Claude open a draft in the corresponding desktop app, and Copy works in an existing conversation. Both controls use the same Pulse prompt and the knowledge index at the current site origin. The site-wide control leaves the question open. Under **Calibrate an auction**, **Ask your Agent for pricing options** prepends the owner’s pricing question to that prompt. A visitor can also ask the same question directly in an existing Pulse chat. The worked example can be opened independently. The footer links to the document index, download format, and plain-text general prompt.
 
 The index separates project intent, site behavior, frozen Core semantics, reference integrations, release records, directory entries, and gateway status. Core documentation and artifacts use immutable Git commit URLs with SHA-256 digests. Local topic documents and the curated project list also have digests. Status at `/api/status` is explicitly a cached identity check without an observation block/time, not an application auction state. Discovery is GET/HEAD only and never authorizes wallets or transactions. If an agent's browsing service cannot retrieve a source, the prompt permits one attempt at the same URL through another available read-only HTTP tool. It requires successful retrieval and reading before the readiness acknowledgement; an agent with no working fetch tool must report the missing source instead.
 
@@ -20,9 +20,9 @@ When updating an indexed document or project list, update its digest and the ind
 
 ## Document downloads
 
-Published index revision `2026-09-27-r6` adds one complete JSON export for each of the ten reviewed static sources. See [the public format and coverage specification](docs/document-format.md). Original `url`, `sourceCommit`, and source `sha256` semantics remain intact. Each additive `download` descriptor supplies the same-origin file URL, schema, media type, byte length, and final envelope hash. A JSON source is retained as text, preserving large numbers and formatting.
+The V2 catalog includes 20 complete sources, including V1 references for existing applications. See [the public format and coverage specification](docs/document-format.md). Original `url`, `sourceCommit`, and source `sha256` semantics remain intact. Each additive `download` descriptor supplies the same-origin file URL, schema, media type, byte length, and final envelope hash. A JSON source is retained as text, preserving large numbers and formatting.
 
-`docs/agent-index.json` remains the single authored catalog, including an explicit empty media inventory for these ten sources. **The served index is generated:** `generate-knowledge.js` adds descriptors without modifying the catalog file. It reads the local topic documents/project list and pinned Git objects offline, rejecting stale hashes or invalid UTF-8. `public-assets.js` derives document and companion-asset routes from that catalog; neither the Worker nor browser imports the Node generator. The build writes only to `output/pulse-site`; no Core artifact changes. The Node preview generates the same bytes once at startup, so restart it after catalog or document changes.
+`docs/agent-index.json` remains the single authored catalog, including an explicit media inventory for every source. Use `calibration-v2` and `core-v2-vectors` for V2 pricing. The indexed V1 calibration skill and its example are historical. **The served index is generated:** `generate-knowledge.js` adds descriptors without modifying the catalog file. It reads the local topic documents/project list and pinned Git objects offline, rejecting stale hashes or invalid UTF-8. `public-assets.js` derives document and companion-asset routes from that catalog; neither the Worker nor browser imports the Node generator. The build writes only to `output/pulse-site`; no Core artifact changes. The Node preview generates the same bytes once at startup, so restart it after catalog or document changes.
 
 The index's pinned Git objects must exist in the checkout. A shallow clone missing them must obtain the reviewed commits before building; the generator does not silently use current files or fetch remote replacements. Linked code/tests/reviews and historical plans are references, not automatically exported evidence. Scope and media inventory are documented in the format specification.
 
@@ -30,23 +30,23 @@ Local review URLs:
 
 - `http://127.0.0.1:4173/#agent-guide`
 - `http://127.0.0.1:4173/docs/agent-index.json`
-- `http://127.0.0.1:4173/docs/documents/core-api.json`
+- `http://127.0.0.1:4173/docs/documents/core-v2-design.json`
 - `http://127.0.0.1:4173/docs/document-format.md`
 
 Validation:
 
 ```bash
-node --test evm/playground/knowledge.test.js evm/playground/worker.test.js
+node --test evm/playground/*.test.js
 node evm/playground/build-site.js
 python3 evm/playground/smoke-public-access.py http://127.0.0.1:4173
 # Separate website/playground regression, including live Sepolia calls:
 python3 evm/playground/smoke-site.py http://127.0.0.1:4173
 # Download/save/local-analysis workflow, in an authorized directory:
-python3 evm/playground/smoke-public-access.py http://127.0.0.1:4173 --ids core-api core-abi --save-dir /tmp/pulse-doc-review
+python3 evm/playground/smoke-public-access.py http://127.0.0.1:4173 --ids calibration-v2 core-v2-vectors --save-dir /tmp/pulse-doc-review
 python3 evm/playground/smoke-public-access.py --offline-dir /tmp/pulse-doc-review
 ```
 
-The public-access smoke client supports r6 and later downloads. Its default checks require no website runtime, RPC or GitHub access. It first saves the index and selected JSON files, then disables Python socket/DNS/HTTP access before hashing, parsing, extracting and searching local documents. `--offline-dir` repeats analysis in a fresh process with networking disabled from the start. Without `--save-dir`, it uses an automatically cleaned temporary workspace. The integration suite runs a copied standalone client outside the repository, checks all ten extracted texts and both hashes, exercises Node without RPC configuration, tests wrong-chain rejection, and checks the bundled Worker against actual built assets. Downloads remain accessible during gateway failure. No broad CORS or Cloudflare security setting changes are needed.
+The public-access smoke client supports r6 and later downloads. Its default checks require no website runtime, RPC or GitHub access. It first saves the index and selected JSON files, then disables Python socket/DNS/HTTP access before hashing, parsing, extracting and searching local documents. `--offline-dir` repeats analysis in a fresh process with networking disabled from the start. Without `--save-dir`, it uses an automatically cleaned temporary workspace. The integration suite runs a copied standalone client outside the repository, checks every extracted source and both hashes, exercises Node without RPC configuration, tests wrong-chain rejection, and checks the bundled Worker against actual built assets. Downloads remain accessible during gateway failure. No broad CORS or Cloudflare security setting changes are needed.
 
 Local validation on 2026-09-27: all 12 knowledge/gateway tests passed, including exact Node/bundled-Worker GET/HEAD bodies and a standalone ordinary-HTTP client outside the repository. Both local smoke checks passed with real read-only Sepolia calculations. The generated 24-file website passed a redacted gitleaks scan. Desktop review confirmed the guide, preview-origin prompt, copy-button success state, and rendered chart (five SVG paths; no horizontal page overflow). Clipboard contents could not be independently verified through the browser bridge. A fresh mobile check was not completed: native browser interaction was interrupted and the bridge requested an extension update. Layout styles are unchanged by this download-layer task; earlier mobile checks remain recorded above.
 
@@ -56,7 +56,9 @@ This supports agents with a permitted HTTP tool; it does not make a URL appear i
 
 ## Calculation terminology
 
-The controls use the Core contract names: **Genesis price** (`genesisPrice`), **Genesis floor** (`genesisFloor`), and **Price–Time Scale (PTS)** (`pts`). Genesis price is an initial target; the opening ask can differ after integer rounding. **Current floor price** refers to `state.floorPrice`, which changes after each simulated purchase. **Initial time to halfway** is a convenience control, not a Core field: the lab derives `k = (genesisPrice − genesisFloor) × initialHalfwaySeconds`. PTS is displayed in ETH/hour and converted to raw payment units/second for Core. **Target price increase**, **Actual price increase**, and **Next ask** are derived readouts, not additional configuration fields. Browser storage keys remain unchanged so saved scenarios still load.
+The demo uses six positive whole numbers. **Initial ask** (`initAsk`) and **Initial floor** (`initFloor`) are in payment ticks. **Curve constant** (`k`) is in tick-seconds and **Price–Time Scale** (`pts`) is in ticks per second. **Premium cap** (`premiumCap`) and **Floor cap** (`floorCap`) limit the temporary premium and each permanent step respectively. Core requires `initAsk > initFloor` and `floorCap ≤ min(initFloor, premiumCap)`. A tick has no preset currency value.
+
+The local preview starts 12 seconds into the reference auction. Simulate a purchase, wait one minute and buy again. The ask should go from 532 to 624, decline to 226, then jump to 324 as the floor moves from 100 to 155. The chart keeps time from opening. The slider measures the wait in the current auction. The demo limits each input to 1,000,000 and each scenario to a day and 100 purchases. These are site limits. Project teams still need [precision and settlement checks](../../docs/evm/pulse-core-v2-precision.md).
 
 ## Run locally
 
@@ -69,7 +71,7 @@ cd .. && npm run playground
 
 Open <http://127.0.0.1:4173>. Set `PULSE_PLAYGROUND_PORT` to change the local port. The server binds to `127.0.0.1` by default. It reads `PULSE_RPC_URL` or `SEPOLIA_RPC_URL`, falling back to `~/.opsec/path/env/sepolia.env` for the local workspace. The RPC URL stays on the server.
 
-Static documents start without RPC configuration. On the first gateway request, the server checks the Sepolia chain ID, Core runtime code hash, Core version, and a sample calculation against the [release record](../releases/pulse-core-v1/sepolia.json). If the configured endpoint is `ethereum-sepolia-rpc.publicnode.com`, it also verifies `sepolia.gateway.tenderly.co` as a fallback. An explicitly configured private RPC does not get a public fallback. Failed verification returns 503 and may be retried after five seconds; concurrent initial requests share verification. No calculation runs before identity verification. Successful local verification is retained for the process lifetime.
+Static documents start without RPC configuration. On the first gateway request, the server checks the Sepolia chain ID, Core runtime code hash, Core version, and a sample calculation against the [V2 release record](../releases/pulse-core-v2/sepolia.json). The status route reports V2. Requests from previously opened V1 pages use the V1 ABI and independently verified V1 address. Mixed configurations are rejected. If the configured endpoint is `ethereum-sepolia-rpc.publicnode.com`, it also verifies `sepolia.gateway.tenderly.co` as a fallback. An explicitly configured private RPC does not get a public fallback. Failed verification returns 503 and may be retried after five seconds; concurrent initial requests share verification. No calculation runs before identity verification. Successful local verification is retained for the process lifetime.
 
 ## Publish on Cloudflare
 
@@ -103,7 +105,7 @@ On 2026-09-27, the session's separate web-reading service still returned opaque 
 
 The Cloudflare Worker serves the allowlisted browser assets, public documentation, and a read-only Sepolia gateway. The default environment binds only `pulse.inshell.art` and disables the workers.dev and preview addresses. Updates to the existing Worker use the version upload/deploy flow below, with `--env=""` explicitly selecting that default target. Use the existing Cloudflare account and an authorized Worker deployment credential, supplied through the standard `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` environment variables. Keep credentials outside this repository. No signer, database, KV namespace, or paid-plan change is needed.
 
-The Worker uses public Sepolia RPC endpoints with failover, verifies the chain, released runtime hash and version before calculations, and refreshes that verification every five minutes per isolate. Only `initialize`, `quote`, and `advance` calls to the pinned Core address are accepted. Inputs have byte-size and ABI-width bounds; upstream calls have timeouts. Rate and concurrency limits apply per isolate, not as an account-wide quota. The application does not persist calculation requests. Cloudflare Issues is enabled in production; Workers Logs and Traces remain disabled. Cloudflare and RPC providers still handle network requests. This local candidate replaces the prior optional GA4 installation as described under [Optional statistics](#optional-statistics-local-only-candidate). Issues collection is saved on, but actual issue detection and alert delivery are not yet qualified.
+The Worker uses public Sepolia RPC endpoints with failover, verifies the chain, released runtime hash and version before calculations, and refreshes that verification every five minutes per isolate. Only `initialize`, `quote`, and `advance` calls to the two pinned Core addresses are accepted. Inputs have byte-size and ABI-width bounds; upstream calls have timeouts. Rate and concurrency limits apply per isolate, not as an account-wide quota. The application does not persist calculation requests. Cloudflare Issues is enabled in production; Workers Logs and Traces remain disabled. Cloudflare and RPC providers still handle network requests. The [privacy notes](docs/playground.md) cover the retired Projects measurement pilot and remaining aggregate edge counts. Issues collection is saved on, but actual issue detection and alert delivery are not yet qualified.
 
 Run `node --test evm/playground/worker.test.js` from the repository root for gateway boundary tests. After deployment, run `python3 evm/playground/smoke-site.py https://pulse.inshell.art` to verify HTTPS routes and actual Sepolia calculations.
 
@@ -156,24 +158,33 @@ No new subscription, credentials, signer or deployment is authorized by this not
 ### Release checks and recovery
 
 Build from an isolated candidate checkout with the catalog's pinned Git objects.
-The build replaces `output/pulse-site` inside that checkout; do not build two
-candidates concurrently in one checkout. Run the existing knowledge/Worker suites,
-verify 26-file asset parity and scan the built assets for secrets. The Issues
-configuration alone does not require a new Core deployment or browser layout
-qualification.
+The build replaces `output/pulse-site` inside that checkout. Run one build at a
+time. From the repository root, run `node --test evm/playground/*.test.js`.
+The knowledge suite builds the site and derives the expected inventory from
+[`publicAssets`](public-assets.js). Require the exact set of distinct output
+files and byte equality with the source or generated content. Scan those files
+for secrets.
 
-Local-only preparation, from `evm/playground/`:
+Verify every route in the map, including aliases such as `/projects` and
+`/projects/` that share a file. The bundled Worker tests cover GET and HEAD.
+After promotion, compare each served route with its build output, accounting
+for the expected HTML measurement marker and managed robots prefix. Record
+the distinct file count and route count from that candidate.
+
+Run the staging dry run locally from `evm/playground/`.
 
 ```sh
-npx wrangler@4.147.0 deploy --env="" --dry-run --no-autoconfig
+npx wrangler@4.147.0 deploy --env staging --dry-run --no-autoconfig
 ```
 
-Before an authorized update, record the actual serving version and saved
-observability settings for `pulse-site`. Preserve `pulse.inshell.art`, its existing
-binding, BIC exception, all other protection and alert recipients. After approval,
-use the existing-binding version upload/deploy commands above and retain the
-returned candidate version ID. A version upload alone does not prove saved Issues
-state. Use `--env=""` for all version upload/deploy and recovery commands.
+Before an authorized update, record the target’s serving version and saved
+observability settings. Preserve domain bindings, BIC exceptions, other
+protections and alert recipients. Use the existing-binding version upload and
+deploy commands above with the same explicit environment for dry run, upload,
+promotion and recovery. Select `--env staging` for `pulse-site-staging` at
+`pulse-staging.inshell.art`. Only a separately approved production update uses
+`--env=""` for `pulse-site` at `pulse.inshell.art`. Retain the returned version ID
+and check saved Issues settings after promotion.
 
 | Recovery layer | Required action and verification |
 | --- | --- |
@@ -230,11 +241,13 @@ The project entries on `/projects` come from [`projects.json`](projects.json) an
 
 ## Lab privacy and scope
 
-The browser stores settings and simulated purchases in its own `localStorage` under `pulse-core-playground/v1`. No scenario history is saved by the server. Each `initialize`, selected `quote`, and `advance` input is forwarded to the Sepolia RPC for a read-only call, so those individual inputs leave the device even though the history stays local. The chart uses the same integer rule locally for smooth scrubbing and checks the selected ask against the deployed contract. No wallet, payment, mint, transaction, or real auction state is involved. “Start again” replaces the saved sequence with a fresh one.
+The browser saves the six settings, cursor and successful simulation times under `pulse-core-playground/v2`. It rebuilds the states locally and leaves the V1 storage key alone. The calculator checks the selected price against Sepolia after a pause and requires an exact match for each simulated purchase, including the entire next state. When the gateway is unavailable the chart still works and purchase recording pauses. No scenario history is saved by the server. Each `initialize`, selected `quote`, and `advance` input is forwarded to the Sepolia RPC for a read-only call, so those individual inputs leave the device even though the history stays local. No wallet, payment, mint, transaction, or real auction state is involved. “Start again” replaces the saved sequence with a fresh one.
 
 ### Optional statistics and private OPS exclusion
 
-The currently served Cloudflare release permits guarded Projects-only page-load
+The Projects browser measurement pilot was retired on December 7. The site update keeps the binding absent. Cloudflare edge aggregates remain available. See [public privacy notes](docs/playground.md) for the current disclosures. The rest of this section records earlier pilot preparation.
+
+The November 6 Cloudflare release permitted guarded Projects-only page-load
 and visit collection, approved November 6. The November 12 local M7 candidate
 removes public measurement controls while starting the unchanged guarded
 controller independently of those controls. Publication and deployment remain

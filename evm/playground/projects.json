@@ -1,33 +1,33 @@
 {
-  "updatedAt": "2026-09-25",
+  "updatedAt": "2026-12-18",
   "projects": [
     {
       "id": "path",
       "name": "PATH",
-      "summary": "An on-chain artwork and participation experiment. Its current public release rehearses a standalone Pulse auction locally; shared Core integration remains downstream work.",
+      "summary": "In PATH v0.5.0, the auction runs in its own contract. Each successful purchase triggers an adapter that mints the artwork on-chain.",
       "url": "https://github.com/inshell-art/path",
       "stage": "local-rehearsal",
       "stageLabel": "Local rehearsal",
       "integration": "legacy-standalone",
-      "integrationLabel": "Standalone Pulse auction",
-      "evidenceUrl": "https://github.com/inshell-art/path/blob/main/releases/v0.5.0/DOWNSTREAM_HANDOFF.md",
+      "integrationLabel": "Standalone PulseAuction",
+      "evidenceUrl": "https://github.com/inshell-art/path/blob/8d33ea1f34b5d0cc09a09eec4180d4ee4a8b13a7/releases/v0.5.0/DOWNSTREAM_HANDOFF.md",
       "auctionUrl": null,
-      "checkedAt": "2026-09-25",
-      "shortSummary": "On-chain artwork using a standalone Pulse auction."
+      "checkedAt": "2026-12-18",
+      "shortSummary": "On-chain artwork using the standalone PulseAuction contract."
     },
     {
       "id": "signatures-gallery",
       "name": "signatures.gallery",
-      "summary": "A generative signature project with a local open-mint flow. Pulse use is being explored; its current public implementation has no Pulse auction.",
-      "url": "https://github.com/inshell-art/Agent-Art-signatures.gallery",
-      "stage": "exploring",
-      "stageLabel": "Exploring",
-      "integration": "not-integrated",
-      "integrationLabel": "No Pulse integration yet",
-      "evidenceUrl": "https://github.com/inshell-art/Agent-Art-signatures.gallery/blob/main/README.md",
+      "summary": "The Sepolia test contract calls Pulse Core V1 to price generative signatures after the free mint phase. The public gallery offers previews only.",
+      "url": "https://github.com/agent-art-work/Agent-Art-signatures.gallery",
+      "stage": "testnet-rehearsal",
+      "stageLabel": "Sepolia test deployment",
+      "integration": "shared-core",
+      "integrationLabel": "Shared Pulse Core V1",
+      "evidenceUrl": "https://github.com/agent-art-work/Agent-Art-signatures.gallery/blob/6f3e4b3547c13c063fb5fda23c31c1eeaaa971cf/docs/pulse-sepolia-admin-test.md",
       "auctionUrl": null,
-      "checkedAt": "2026-09-25",
-      "shortSummary": "Generative signatures exploring Pulse; no auction yet."
+      "checkedAt": "2026-12-18",
+      "shortSummary": "Generative signatures with paid mints priced by Pulse Core V1."
     }
   ]
 }
