@@ -42,6 +42,9 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Verify the optimized Pulse Core V2 build and precision gate
+        run: npm run check:core:v2
+
       - name: Run deploy/smoke/scenario on local devnet
         run: |
           set -euo pipefail

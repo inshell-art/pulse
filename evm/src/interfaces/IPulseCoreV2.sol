@@ -24,6 +24,8 @@ interface IPulseCoreV2 {
     error TimestampBeforeEpoch(uint64 timestamp, uint64 epochStart);
     error NextAskOutOfRange(uint256 nextAsk);
 
+    function version() external pure returns (bytes32 versionId);
+
     function initialize(Config calldata config, uint64 startTime) external pure returns (State memory);
 
     function quote(Config calldata config, State calldata state, uint64 timestamp) external pure returns (uint128);

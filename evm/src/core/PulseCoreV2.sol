@@ -4,6 +4,10 @@ pragma solidity ^0.8.24;
 import {IPulseCoreV2} from "../interfaces/IPulseCoreV2.sol";
 
 contract PulseCoreV2 is IPulseCoreV2 {
+    function version() external pure override returns (bytes32 versionId) {
+        return keccak256("pulse-core/2.0.0");
+    }
+
     function initialize(Config calldata config, uint64 startTime)
         external pure override returns (State memory)
     {

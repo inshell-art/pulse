@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkConfig, referenceProfile } from "./check-core-v2-config.js";
+import { checkBundle } from "./lib/core-v2-bundle.js";
 
 const evm = fileURLToPath(new URL("../", import.meta.url));
 const base = "068b9321769906c0dc9401dc1e808e8dcac60481";
@@ -12,6 +13,8 @@ const design = "../docs/evm/pulse-next-design.md";
 const files = [
   design, "../docs/evm/pulse-core-v2-precision.md",
   "hardhat.config.js", "package.json", "package-lock.json",
+  "hardhat.core-release.config.js", "config/core-build.js",
+  "scripts/lib/build-evidence.js", "scripts/lib/core-v2-bundle.js",
   "scripts/check-core-v2.js", "scripts/check-core-v2-config.js",
   "src/core/PulseCoreV2.sol", "src/interfaces/IPulseCoreV2.sol",
   "src/mocks/PulseV2ConsumerHarness.sol", "src/mocks/RejectEtherReceiver.sol",
@@ -25,7 +28,7 @@ const required = [
   "settles quote ± one tick exactly and rolls back failed settlement",
   "checks declared units, movement, headroom and any ordering claim",
 ];
-const testArgs = ["--network", "default", "test", "test/pulseCoreV2.test.js"];
+const testArgs = ["--config", "hardhat.core-release.config.js", "--network", "default", "test", "test/pulseCoreV2.test.js"];
 
 function git(...args) {
   return execFileSync("git", args, { cwd: evm });
@@ -43,8 +46,11 @@ function snapshot() {
   return { revision, sha256 };
 }
 
-function runPrecisionGate() {
+function runPrecisionGate(freeze) {
   const start = snapshot();
+  if (freeze && git("status", "--porcelain").length) {
+    throw new Error("Freeze requires a clean candidate checkout");
+  }
   const temporary = mkdtempSync(join(tmpdir(), "pulse-v2-precision-"));
   try {
     const path = join(temporary, "mocha.json");
@@ -55,7 +61,7 @@ function runPrecisionGate() {
     });
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`V2 test command failed (${result.signal ?? result.status})`);
-    const observed = JSON.parse(readFileSync(path, "utf8"));
+    const { build, ...observed } = JSON.parse(readFileSync(path, "utf8"));
     if (!required.every((test) => observed.tests.includes(test)) ||
         observed.parityChecks < 448 || observed.seed !== "0x50554c53" ||
         !/^0x[0-9a-f]{64}$/.test(observed.runtimeKeccak256)) {
@@ -64,6 +70,8 @@ function runPrecisionGate() {
     if (JSON.stringify(start) !== JSON.stringify(snapshot())) {
       throw new Error("The V2 candidate changed while the gate ran");
     }
+    const referenceChecks = checkConfig(referenceProfile);
+    const manifest = checkBundle(build, observed.runtimeKeccak256, freeze);
     return {
       result: "PASS",
       gate: "Pulse Core V2 build precision",
@@ -74,7 +82,10 @@ function runPrecisionGate() {
       testCommand: `hardhat ${testArgs.join(" ")}`,
       domain: { priceAndConfig: "uint128 payment ticks", timestamps: "uint64 seconds", round: "floor" },
       referenceProfile,
-      referenceChecks: checkConfig(referenceProfile),
+      referenceChecks,
+      compiler: manifest.compiler,
+      creationKeccak256: manifest.creationCodeHash,
+      abiSha256: manifest.filesSha256["IPulseCoreV2.abi.json"],
       projectAcceptance: "Requires paid settlement and rollback evidence from the exact downstream consumer",
       ...observed,
     };
@@ -95,10 +106,12 @@ try {
       projectAcceptance: "PENDING: exact consumer, settlement boundaries, replay, and rollback evidence",
     }));
   } else {
+    const freeze = args[0] === "--freeze";
+    if (freeze) args.shift();
     if (args.length !== 0 && !(args.length === 2 && args[0] === "--receipt")) {
-      throw new Error("Usage: check-core-v2.js [--receipt path | --config profile.json]");
+      throw new Error("Usage: check-core-v2.js [--freeze] [--receipt path] or --config profile.json");
     }
-    const receipt = json(runPrecisionGate());
+    const receipt = json(runPrecisionGate(freeze));
     if (args.length === 2) writeFileSync(args[1], `${receipt}\n`, { flag: "wx" });
     console.log(receipt);
   }

@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { expect } from "chai";
 import hre from "hardhat";
+import { buildEvidence } from "../scripts/lib/build-evidence.js";
 import { checkConfig, checkOrdering, referenceProfile, repeatSpread } from "../scripts/check-core-v2-config.js";
 import * as model from "./helpers/pulseCoreV2Model.js";
 import { setNextBlockTimestamp } from "./helpers/time.js";
@@ -42,9 +43,11 @@ describe("Pulse Core V2 precision gate", function () {
   after(async function () {
     if (!process.env.PULSE_V2_TEST_RECEIPT) return;
     const runtime = await ethers.provider.getCode(await core.getAddress());
-    const artifact = await hre.artifacts.readArtifact("PulseCoreV2");
-    expect(runtime).to.equal(artifact.deployedBytecode);
+    const build = await buildEvidence("PulseCoreV2");
+    expect(runtime).to.equal(build.artifact.deployedBytecode);
+    expect(build.artifact.abi).to.deep.equal((await hre.artifacts.readArtifact("IPulseCoreV2")).abi);
     writeFileSync(process.env.PULSE_V2_TEST_RECEIPT, JSON.stringify({
+      build,
       tests: this.test.parent.tests.filter((test) => test.state === "passed").map((test) => test.title),
       parityChecks,
       seed: `0x${SEED.toString(16)}`,
@@ -86,6 +89,7 @@ describe("Pulse Core V2 precision gate", function () {
   }
 
   it("enforces input, state and timestamp bounds", async function () {
+    expect(await core.version()).to.equal(ethers.id("pulse-core/2.0.0"));
     const initial = model.initialize(config, 3n);
     expect(stateValue(await core.initialize(config, 3n))).to.deep.equal(initial);
     for (const [field, bad] of [

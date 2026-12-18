@@ -25,7 +25,11 @@ From `evm/`, with the pinned dependencies installed, run:
 npm run check:core:v2 -- --receipt /path/to/new-build-receipt.json
 ```
 
-Use a clean candidate checkout for a build freeze. Keep the passing receipt with the artifact. The command rebuilds or validates the current artifacts through Hardhat, deploys the candidate in the simulator, and requires fresh named evidence from the V2 tests. The receipt records the candidate revision, input-file SHA-256 digests and the tested runtime Keccak-256. A changed implementation, precision, or compiler input requires a fresh receipt, and a missing or failed receipt blocks the freeze. The command carries no deployment or release authority.
+The gate uses the release compiler settings (solc 0.8.24, Shanghai, optimizer 200 runs). It deploys the candidate in the simulator, requires fresh evidence from every named V2 test, and checks the tested bytecode, interface, compiler input, vectors and hashes against the frozen bundle. The receipt records the candidate revision and input-file SHA-256 digests. A changed implementation, precision or compiler input requires a fresh receipt.
+
+The initial freeze uses `--freeze` before `--receipt` in a clean checkout. It writes the [bundle](../../evm/releases/pulse-core-v2/) only after the tests and build checks pass and refuses to overwrite an existing freeze. Keep the receipt outside the checkout. Subsequent verification uses the command above. The signed design commit must be available in Git history.
+
+Run `npm run rehearse:core:v2:anvil` against a fresh Shanghai Anvil on chain 31337. Set `PULSE_ANVIL_RPC_URL` for a loopback port other than 8545. With a published Sepolia record, set `PULSE_RPC_URL` to an Ethereum Sepolia RPC and run `npm run smoke:core:v2:sepolia` for read-only checks of the deployment transaction, finality, bytecode, version and both histories.
 
 The suite compares the Solidity engine called through ethers with an independent BigInt model that evaluates the design quotients directly. It exercises maximum widths, same-second and long-idle transitions, plateaus, errors, seeded trajectories, both signed four-visit examples and the 225/226 tick acceptance fork. The harness checks exact payments, a successful refund, and atomic rollback when the limit, funds, treasury or refund path fails. Any additional client that computes the rule locally needs its own exact parity evidence.
 
