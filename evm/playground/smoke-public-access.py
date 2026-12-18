@@ -97,7 +97,7 @@ def analyze_local(directory):
         content = doc['content'].encode('utf-8')
         assert hashlib.sha256(content).hexdigest() == doc['source']['sha256'] == entry['sha256'], entry['id']
         assert doc['revision'] == 'sha256:' + entry['sha256']
-        assert not doc['assets'], 'This client covers the current ten text-only sources; companion media needs a reviewed extension'
+        assert not doc['assets'], 'This client covers text-only sources; companion media needs a reviewed extension'
         suffix = '.md' if doc['contentFormat'] == 'markdown' else '.json'
         extracted = directory / (entry['id'] + suffix)
         extracted.write_bytes(content)
@@ -105,8 +105,12 @@ def analyze_local(directory):
         text = extracted.read_bytes().decode('utf-8')
         if entry['id'] == 'core-api':
             assert all(term in text for term in ['initialize', 'quote', 'advance', 'floorPrice'])
-        if entry['id'] == 'core-abi':
+        if entry['id'] in {'core-abi', 'core-v2-abi'}:
             assert any(item.get('name') == 'advance' for item in json.loads(text))
+        if entry['id'] == 'calibration-v2':
+            assert all(term in text for term in ['initAsk', 'initFloor', 'k', 'pts', 'premiumCap', 'floorCap'])
+        if entry['id'] == 'core-v2-vectors':
+            assert [len(history) for history in json.loads(text)['histories']] == [4, 4]
         count += 1
     assert count == len(selected)
     print(f'PASS: {count} complete downloads verified and analyzed from local files; '

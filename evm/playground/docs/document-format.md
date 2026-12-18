@@ -31,7 +31,7 @@ All fields below are required, except `source.commit`. No field contains a gener
 | `source.sha256` | Lowercase SHA-256 of the exact original UTF-8 source bytes; same meaning as the entry's existing `sha256`. |
 | `contentFormat` | `markdown` or `json`, describing the text in `content`. |
 | `content` | Entire original source as a string. Re-encoding as UTF-8 reconstructs the exact bytes, including original line endings and a BOM if present. |
-| `assets` | Array of required companion asset descriptors: `url`, `mediaType`, `byteLength`, `sha256`. Empty for all ten current sources. |
+| `assets` | Array of required companion asset descriptors: `url`, `mediaType`, `byteLength`, `sha256`. Empty for the current text-only sources. |
 
 A JSON source remains text inside `content`. It is not parsed and reserialized into nested JSON, so formatting, large integer literals, and integer strings remain intact. Consumers parsing that text are responsible for preserving numerical precision.
 
@@ -39,21 +39,22 @@ The index's additive `download` descriptor contains `url`, `mediaType` (`applica
 
 ## Coverage and dependency inventory
 
-The initial catalog exports all ten previously indexed static sources: proposition, playground, Core API, integration, Core build manifest, Sepolia record, ABI, Core release handoff, site release notes, and curated projects. The proposition and playground documents explain the public page; an export preserves its particular document, not a copy of every rendered HTML control or every page on the site.
+The catalog preserves individual sources. Start with the version used by the project or playground in question.
 
-No current source embeds an image, video, externally rendered equation, or external diagram. Equations, examples, tables, and code are textual and preserved verbatim. The full source text is self-contained as a download; the complete reference graph is not bundled.
-
-Additional first-party links were reviewed as follows:
-
-| Linked material | Scope |
+| Topic | Download IDs |
 | --- | --- |
-| Homepage and project-page Core specification and integration guide | Already exported as `core-api` and `integration`, pinned to the reviewed Core release. The page links use that same snapshot. |
-| Release handoff, build manifest, deployment record, ABI | Already exported. Release web pages remain navigation/provenance links, not extra fetched evidence. |
-| Core review, benchmark, and release procedure linked inside Core documents | Separate supporting references, outside this initial ten-document layer. Fetch their exact pinned original if needed; their contents are not implied by the export. |
-| Solidity implementations/interfaces, harnesses, tests, golden vectors, compiler input, creation/runtime bytecode | Code or validation artifacts, outside this documentation export. Keep their existing pinned provenance links and release verification workflow. |
-| Shared implementation plan linked by older release documents | Historical planning, not current application state; deliberately not exported. |
-| PATH and signatures.gallery evidence links | Downstream project context, not first-party Pulse documents. Fetch application evidence only when needed. |
-| Repository, source-directory, issue and suggestion links | Navigation or contribution workflows, not complete documents or permission to submit anything. |
+| Proposition, simulation and privacy | `proposition`, `playground` |
+| Core V2 pricing and the two four-visit examples | `calibration-v2`, `core-v2-vectors` |
+| Core V2 design, integer precision and application responsibilities | `core-v2-design`, `core-v2-precision`, `integration-v2` |
+| Core 2.0.0 release | `core-v2-build`, `core-v2-sepolia`, `core-v2-abi` |
+| Frozen Core V1 skill and worked example | `auction-calibration`, `auction-calibration-example` |
+| Frozen Core V1 specification and integration | `core-api`, `integration` |
+| Frozen Core V1 release | `core-build`, `core-sepolia`, `core-abi`, `core-handoff` |
+| Historical website release and curated project listings | `site-release`, `projects` |
+
+Core V2’s signed design records the state of the review at sign-off. The later release sources establish the frozen build and historical Sepolia deployment. Neither establishes an application's deployment, configuration or auction state.
+
+Equations, examples, tables and code are text. No source requires external media. The exports do not bundle the rendered pages, compiler inputs, bytecode, test suites or downstream project evidence. A link to one of these is only a reference.
 
 The local site README links maintainer listing policy and operational instructions. These are outside the public page's documentation catalog. Repository instructions, inbox, memo, secrets, and operator material are not exported. The format specification you are reading and the copyable agent prompt are public transport guidance, not additional product-source envelopes.
 

@@ -14,7 +14,7 @@ def call(body,header=True):
     if header: headers['X-Pulse-Playground']='1'
     req=urllib.request.Request(base+'/api/call',data=json.dumps(body).encode(),headers=headers)
     with urllib.request.urlopen(req,timeout=25) as r: return json.load(r)
-paths=['/', '/projects', '/projects/', '/app.js', '/projects.js', '/agent.js', '/styles.css', '/favicon.svg', '/robots.txt', '/projects.json', '/docs/agent-index.json', '/docs/agent-prompt.txt', '/docs/pulse.md', '/docs/playground.md']
+paths=['/', '/projects', '/projects/', '/app.js', '/projects.js', '/agent.js', '/styles.css', '/favicon.svg', '/robots.txt', '/projects.json', '/docs/agent-index.json', '/docs/agent-prompt.txt', '/docs/pulse.md', '/docs/playground.md', '/docs/calibration-v2.md']
 pages={path:get(path) for path in paths}
 assert all(pages.values())
 index=json.loads(pages['/docs/agent-index.json'])
@@ -23,20 +23,35 @@ assert index['answerPolicy']['forbidStateChanges']
 for entry in index['documents']+index['projectContext']:
     if entry['url'].startswith('/'):
         assert hashlib.sha256(pages[entry['url']]).hexdigest()==entry['sha256']
-for path in ['/docs/agent-index.json', '/docs/agent-prompt.txt', '/docs/pulse.md', '/docs/playground.md']:
+for path in ['/docs/agent-index.json', '/docs/agent-prompt.txt', '/docs/pulse.md', '/docs/playground.md', '/docs/calibration-v2.md']:
     with urllib.request.urlopen(urllib.request.Request(base+path,method='HEAD'),timeout=20) as r:
         assert r.status==200 and r.read()==b''
-status=json.loads(get('/api/status'));assert status['verified'] and status['chainId']==11155111
-config={'k':'600','genesisPrice':'1000','genesisFloor':'900','pts':'1'}
-initial=call({'function':'initialize','config':config,'startTime':'1000'})['state']
-assert initial==dict(epochIndex='0',openTime='1000',curveStartTime='1000',anchorTime='994',floorPrice='900')
-assert call({'function':'quote','config':config,'state':initial,'timestamp':'1010'})['ask']=='937'
-next=call({'function':'advance','config':config,'state':initial,'timestamp':'1000'})
-assert next['ask']=='1000' and next['nextState']['floorPrice']=='1000'
-assert call({'function':'quote','config':config,'state':next['nextState'],'timestamp':'1000'})['ask']=='1001'
-for body,header,expected in [({},False,403),({'function':'initialize','config':{**config,'k':'-1'},'startTime':'1000'},True,400),({'function':'sendTransaction','config':config},True,400)]:
+status=json.loads(get('/api/status'))
+assert status == dict(verified=True, network='Ethereum Sepolia', chainId=11155111, version='2.0.0',
+                      address='0x8aB06DDE94897891C17723C893e8E8856Ee6eD28',
+                      runtimeCodeHash='0x4516fcd2ad8974da669601947671be29c3e61b6fa39d30a40d662062efc347e9')
+# The two paid visits in the frozen V2 release's second history, in ticks.
+config=dict(initAsk='1000', initFloor='100', k='10000', pts='100', premiumCap='100', floorCap='100')
+state=call({'function':'initialize','config':config,'startTime':'0'})['state']
+assert state==dict(openingAsk='1000', floorPrice='100', previousPayment='0', epochStart='0')
+for timestamp,ask,premium,increase,opening,floor in [
+    ('12','532','92','0','624','100'),
+    ('72','226','98','55','324','155')
+]:
+    args=dict(config=config, state=state, timestamp=timestamp)
+    assert call({'function':'quote',**args})=={'ask':ask}
+    sale=call({'function':'advance',**args})
+    state=dict(openingAsk=opening, floorPrice=floor, previousPayment=ask, epochStart=timestamp)
+    assert sale==dict(ask=ask, premium=premium, floorIncrease=increase, nextState=state)
+invalid=[
+    ({},False,403),
+    ({'function':'initialize','config':{**config,'k':'-1'},'startTime':'0'},True,400),
+    ({'function':'initialize','config':{**config,'initAsk':str(2**128)},'startTime':'0'},True,400),
+    ({'function':'sendTransaction','config':config},True,400)
+]
+for body,header,expected in invalid:
     try: call(body,header);raise AssertionError('Unexpected acceptance')
     except urllib.error.HTTPError as e:
         assert e.code==expected
         text=e.read().decode();assert 'https://' not in text
-print(f'PASS: {len(paths)} site routes; agent document digests and HEAD; verified Sepolia identity; initialize/quote/advance/next quote; 3 invalid-request checks.')
+print(f'PASS: {len(paths)} site routes; agent document digests and HEAD; verified V2 Sepolia identity; initialize and two quote/advance visits; {len(invalid)} invalid-request checks.')

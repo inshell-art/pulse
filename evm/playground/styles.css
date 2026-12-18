@@ -18,7 +18,7 @@
   --button-hover: #2a3b31;
   --chart-grid: #b7c4b6;
   --chart-label: #53615a;
-  --chart-past: #668778;
+  --chart-floor: #694496;
   --chart-active: #1d6553;
   --chart-cursor: #618f79;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -43,7 +43,7 @@
     --button-hover: #c6eb60;
     --chart-grid: #3c5047;
     --chart-label: #a8b8ad;
-    --chart-past: #88ab98;
+    --chart-floor: #c7a6ff;
     --chart-active: #d8fb72;
     --chart-cursor: #99b59e;
   }
@@ -70,7 +70,7 @@ button:disabled { cursor: default; opacity: .45; }
 .header-links { display: flex; gap: 25px; font-size: 13px; }
 .header-links a { text-decoration: none; }
 .header-links a:hover { text-decoration: underline; }
-.hero { padding-block: 73px 77px; }
+.hero { padding-top: 73px; }
 .hero .eyebrow { margin: 0 0 24px; color: #afbbb3; font-family: var(--sans); font-size: 12px; letter-spacing: .04em; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2 { font-family: var(--reading); font-weight: 400; }
@@ -108,17 +108,25 @@ h2 { margin-bottom: 24px; font-size: 38px; line-height: 1.15; letter-spacing: -1
 .ask-value { display: flex; align-items: baseline; gap: 9px; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .ask-value strong { font-size: 52px; line-height: 1.2; font-weight: 450; letter-spacing: -2px; }
 .ask-value > span { font-size: 13px; color: var(--muted); }
-.epoch-chip { font-size: 12px; color: var(--muted); }
+.floor-block { text-align: right; }
+.floor-value { margin-top: 6px; font-size: 30px; font-variant-numeric: tabular-nums; color: var(--chart-floor); }
+.ask-value { flex-wrap: wrap; gap: 2px 8px; }
+.readout-row { flex-wrap: wrap; }
+.ask-value strong, .floor-value { overflow-wrap: anywhere; }
 .chart-wrap { margin-block: 20px 26px; }
 #chart { display: block; width: 100%; height: 270px; }
+#chart text { fill: var(--chart-label); font: 11px var(--sans); font-variant-numeric: tabular-nums; }
 .chart-legend { display: flex; justify-content: flex-end; gap: 18px; margin-top: 5px; font-size: 11px; color: var(--muted); }
 .chart-legend > span { display: flex; align-items: center; gap: 6px; }
 .legend-line { width: 18px; height: 2px; background: var(--chart-active); }
+.legend-floor { width: 18px; border-bottom: 2px dashed var(--chart-floor); }
 .legend-sale { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
 .time-head, .control-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; }
 output { font-variant-numeric: tabular-nums; }
 input[type="range"] { display: block; width: 100%; height: 28px; margin: 10px 0 4px; accent-color: var(--green); cursor: pointer; }
-.time-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.time-steps { display: flex; flex-wrap: wrap; gap: 8px; }
+.time-steps button { padding: 8px 12px; background: none; color: var(--ink-soft); border: 1px solid var(--line); font-size: 12px; }
+.time-steps button:hover:enabled, .preset:hover { border-color: var(--green); }
 .pulse-summary { margin-block: 27px 24px; max-width: 540px; font-family: var(--reading); font-size: 19px; line-height: 1.6; }
 .action-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; }
 .primary-button { border: 1px solid var(--button-bg); background: var(--button-bg); color: var(--button-text); padding: 14px 21px; font-size: 13px; }
@@ -141,10 +149,12 @@ input[type="range"] { display: block; width: 100%; height: 28px; margin: 10px 0 
 .network-dot.ready { background: var(--green); }
 .network-dot.error { background: var(--orange); }
 .controls-intro { font-size: 13px; }
-.presets { display: flex; gap: 8px; margin-bottom: 28px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
 .preset { background: none; border: 1px solid var(--line); padding: 7px 14px; color: var(--muted); font-size: 12px; }
 .preset.active { color: var(--accent-ink); background: var(--acid); border-color: var(--acid); }
 .control { margin-block: 25px; }
+.control input { border: 1px solid var(--line); background: var(--panel); color: var(--ink); width: 8em; padding: 7px 9px; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+.control-label { align-items: center; }
 .control:last-child { margin-bottom: 0; }
 .control p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
 #sale-count { color: var(--muted); font-size: 12px; }
@@ -179,28 +189,32 @@ input[type="range"] { display: block; width: 100%; height: 28px; margin: 10px 0 
 .projects-preview .project-card > p { margin-bottom: 0; }
 .project-meta { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 12px; color: var(--muted); }
 .directory-page .site-footer { display: flex; gap: 28px; flex-wrap: wrap; }
-.agent-guide { border-block: 1px solid var(--line); color: var(--muted); }
-.agent-guide summary { padding-block: 11px; align-items: center; gap: 12px; font-size: 12px; line-height: 1.5; }
-.agent-guide-action { margin-left: auto; color: var(--green); white-space: nowrap; }
-.agent-guide summary::after { margin-left: 0; color: var(--green); }
-.agent-guide .disclosure-body { padding-top: 10px; }
+[data-pulse-ask] {
+  --aap-signal: var(--green);
+  --aap-font-family: var(--sans);
+  --aap-font-size: 13px;
+  --aap-padding-block: 6px;
+  --aap-focus: var(--orange);
+  --aap-line: var(--line);
+  font: 13px/1.5 var(--sans);
+  overflow-wrap: anywhere;
+}
+.agent-guide { padding-block: 12px; }
 .opening .agent-guide {
+  padding-block: 24px 77px;
   color-scheme: dark;
   --ink: var(--opening-text);
-  --ink-soft: #c4cec7;
-  --muted: #a8b8ad;
-  --panel: #1a2520;
+  --paper: var(--opening);
   --line: #43554b;
+  --muted: #a8b8ad;
   --green: var(--acid);
-  --button-bg: var(--acid);
-  --button-text: #111917;
-  --button-hover: #c6eb60;
 }
-.agent-guide .disclosure-body > p { margin: 0 0 18px; font-size: 13px; }
-.agent-guide .disclosure-body > p:last-child { margin-bottom: 0; }
-.agent-guide .disclosure-body a { text-decoration: underline; }
-.agent-guide textarea, .calibration-example textarea { display: block; width: 100%; margin-block: 20px; padding: 14px; border: 1px solid var(--line); border-radius: 0; background: var(--panel); color: var(--ink); font-family: var(--mono); font-size: 12px; line-height: 1.7; resize: vertical; }
-#agent-copy-status, #calibration-copy-status { color: var(--muted); font-size: 12px; }
+.auction-calibration [data-pulse-ask] { margin-bottom: 18px; }
+.site-footer .agent-resources { gap: 8px 18px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+.directory-page .agent-resources { flex-basis: 100%; margin-top: 0; }
+@media (max-width: 360px) {
+  [data-pulse-ask] .aap-reading-title { flex-basis: 100%; }
+}
 .auction-calibration { margin-block: 28px; padding-top: 20px; border-block: 1px solid var(--line); scroll-margin-top: 24px; }
 .auction-calibration h3 { margin-bottom: 10px; font: 400 24px/1.3 var(--reading); }
 .auction-calibration > p { margin-bottom: 18px; font: 18px/1.6 var(--reading); color: var(--ink-soft); }
@@ -214,7 +228,8 @@ input[type="range"] { display: block; width: 100%; height: 28px; margin: 10px 0 
 @media (max-width: 520px) {
   .site-header { padding-block: 25px; }
   .header-links { gap: 20px; font-size: 12px; }
-  .hero { padding-block: 43px 53px; }
+  .hero { padding-top: 43px; }
+  .opening .agent-guide { padding-bottom: 53px; }
   h1 { font-size: clamp(33px, 8.8vw, 46px); letter-spacing: -1px; margin-bottom: 25px; }
   .hero > p:not(.eyebrow) { font-size: 19px; }
   .hero .eyebrow { font-size: 11px; }
@@ -224,6 +239,12 @@ input[type="range"] { display: block; width: 100%; height: 28px; margin: 10px 0 
   .central-equation { padding: 20px 16px; font-size: 15px; letter-spacing: -.5px; }
   .instrument { padding: 20px 16px; margin-inline: -8px; }
   .ask-value strong { font-size: 45px; }
+  .floor-value { font-size: 25px; }
+  .control input { width: 7em; }
+  .calibration-table { font-size: 12px; }
+  .calibration-table :is(th, td) { padding: 8px 4px; }
+  .time-steps button { min-height: 40px; padding-inline: 10px; }
+  .chart-legend { gap: 14px; }
   #chart { height: 250px; }
   .pulse-summary { font-size: 18px; }
   .time-head, .control-label { font-size: 12px; }

@@ -19,6 +19,8 @@ The [V2 design](docs/evm/pulse-next-design.md) describes the signed economic rul
 
 ## Calibrate an auction
 
+Start with the [Core V2 pricing guide](evm/playground/docs/calibration-v2.md) and the [two released examples](evm/releases/pulse-core-v2/vectors.json). The local playground lets you try the six settings and check the results against Sepolia.
+
 Use the [Pulse Auction Calibration skill](.agents/skills/pulse-auction-calibration/SKILL.md) to turn a plain-language auction intention into a Pulse V1 parameter decision table. From this checkout, ask your agent to use `$pulse-auction-calibration` and describe the opening price, starting floor, and how quickly you want the ask to reach a lower price. The skill compares the choices using V1's integer pricing model so you can decide which tradeoffs fit.
 
 ## Quick start
@@ -36,7 +38,7 @@ cd evm && npm install
 cd .. && npm run playground
 ```
 
-Open `http://127.0.0.1:4173`. The local server reads `PULSE_RPC_URL` or `SEPOLIA_RPC_URL`, falling back to the existing `~/.opsec/path/env/sepolia.env` file. See [site notes](evm/playground/README.md). The lab needs no wallet or transaction. The site is currently a local preview. The chosen public domain is `pulse.inshell.art`; hosting and DNS setup remain pending.
+Open `http://127.0.0.1:4173`. The local server reads `PULSE_RPC_URL` or `SEPOLIA_RPC_URL`, falling back to the existing `~/.opsec/path/env/sepolia.env` file. See [site notes](evm/playground/README.md). The lab needs no wallet or transaction. Site releases to [pulse.inshell.art](https://pulse.inshell.art) are separate from Core releases.
 
 Legacy PulseAuction local ETH rehearsal:
 
