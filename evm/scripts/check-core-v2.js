@@ -62,8 +62,9 @@ function runPrecisionGate(freeze) {
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`V2 test command failed (${result.signal ?? result.status})`);
     const { build, ...observed } = JSON.parse(readFileSync(path, "utf8"));
-    if (!required.every((test) => observed.tests.includes(test)) ||
-        observed.parityChecks < 448 || observed.seed !== "0x50554c53" ||
+    if (!Array.isArray(observed.tests) || !required.every((test) => observed.tests.includes(test)) ||
+        !Number.isSafeInteger(observed.parityChecks) || observed.parityChecks < 564 ||
+        observed.seed !== "0x50554c53" ||
         !/^0x[0-9a-f]{64}$/.test(observed.runtimeKeccak256)) {
       throw new Error("Required V2 test evidence is missing");
     }
