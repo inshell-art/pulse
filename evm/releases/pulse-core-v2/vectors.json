@@ -1,0 +1,115 @@
+{
+  "config": {
+    "initAsk": "1000",
+    "initFloor": "100",
+    "k": "10000",
+    "pts": "100",
+    "premiumCap": "100",
+    "floorCap": "100"
+  },
+  "startTime": "0",
+  "histories": [
+    [
+      {
+        "time": "12",
+        "budget": "600",
+        "ask": "532",
+        "sale": {
+          "payment": "532",
+          "premium": "92",
+          "floorIncrease": "0",
+          "next": {
+            "openingAsk": "624",
+            "floorPrice": "100",
+            "previousPayment": "532",
+            "epochStart": "12"
+          }
+        }
+      },
+      {
+        "time": "72",
+        "budget": "150",
+        "ask": "226",
+        "sale": null
+      },
+      {
+        "time": "372",
+        "budget": "150",
+        "ask": "126",
+        "sale": {
+          "payment": "126",
+          "premium": "99",
+          "floorIncrease": "20",
+          "next": {
+            "openingAsk": "225",
+            "floorPrice": "120",
+            "previousPayment": "126",
+            "epochStart": "372"
+          }
+        }
+      },
+      {
+        "time": "732",
+        "budget": "150",
+        "ask": "141",
+        "sale": {
+          "payment": "141",
+          "premium": "99",
+          "floorIncrease": "4",
+          "next": {
+            "openingAsk": "240",
+            "floorPrice": "124",
+            "previousPayment": "141",
+            "epochStart": "732"
+          }
+        }
+      }
+    ],
+    [
+      {
+        "time": "12",
+        "budget": "600",
+        "ask": "532",
+        "sale": {
+          "payment": "532",
+          "premium": "92",
+          "floorIncrease": "0",
+          "next": {
+            "openingAsk": "624",
+            "floorPrice": "100",
+            "previousPayment": "532",
+            "epochStart": "12"
+          }
+        }
+      },
+      {
+        "time": "72",
+        "budget": "250",
+        "ask": "226",
+        "sale": {
+          "payment": "226",
+          "premium": "98",
+          "floorIncrease": "55",
+          "next": {
+            "openingAsk": "324",
+            "floorPrice": "155",
+            "previousPayment": "226",
+            "epochStart": "72"
+          }
+        }
+      },
+      {
+        "time": "372",
+        "budget": "150",
+        "ask": "182",
+        "sale": null
+      },
+      {
+        "time": "732",
+        "budget": "150",
+        "ask": "168",
+        "sale": null
+      }
+    ]
+  ]
+}

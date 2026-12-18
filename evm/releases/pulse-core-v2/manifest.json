@@ -1,0 +1,52 @@
+{
+  "schema": "pulse-core-reviewed-build/v2",
+  "semanticsVersion": "2.0.0",
+  "versionId": "0xf399820b6db8e25ec573800295c05711b57bf98af890a4dd2d218ba0d23ac0e7",
+  "contract": "PulseCoreV2",
+  "compiler": "0.8.24+commit.e11b9ed9",
+  "settings": {
+    "evmVersion": "shanghai",
+    "metadata": {
+      "bytecodeHash": "ipfs",
+      "appendCBOR": true
+    },
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "outputSelection": {
+      "*": {
+        "": [
+          "ast"
+        ],
+        "*": [
+          "abi",
+          "evm.bytecode",
+          "evm.deployedBytecode",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      }
+    },
+    "remappings": [],
+    "viaIR": false
+  },
+  "sourceSha256": {
+    "src/core/PulseCoreV2.sol": "bd709e47f825e7898aee546d8e4aa33d600a81c2451bff8ba4f52980f5cc628b",
+    "src/interfaces/IPulseCoreV2.sol": "f142531f40cad354e9655c1a81130cac8ee071c35e0088a6e83328732f1b148d"
+  },
+  "packageLockSha256": "6f6bf10bb61c83e7a69e9552e4a5eb7118febe2b4bc1377152116b8b85c64910",
+  "hardhatVersion": "3.1.8",
+  "creationBytes": 2837,
+  "runtimeBytes": 2808,
+  "creationCodeHash": "0x182275fbead370a0ee30250a0ee65b0de926353c3e530c4fba81bf83fdce5e10",
+  "runtimeCodeHash": "0x4516fcd2ad8974da669601947671be29c3e61b6fa39d30a40d662062efc347e9",
+  "filesSha256": {
+    "standard-input.json": "6a12952096c1e1dd0b1d973fefb6761a3a09cb70aefe3e3be6c772c201fc79d6",
+    "IPulseCoreV2.abi.json": "245f5989843fa873d832328c2971cb60ebd8e900a6b5a3e7e9f0aad276d13a2a",
+    "IPulseCoreV2.sol": "f142531f40cad354e9655c1a81130cac8ee071c35e0088a6e83328732f1b148d",
+    "PulseCoreV2.creation.hex": "75fb25cf8d1c096e1e157702be56f0d85d9f7b005c7bb3273e87086b741bb1b2",
+    "PulseCoreV2.runtime.hex": "d10276b71cfca6f47beb2efccd4d49bffc3184623bbceb612c36337b9674a2f3",
+    "vectors.json": "4d11b39cea7c76e9f1353ef80fa219c4ca6ed45a34eeff32b272964eb837d459"
+  }
+}
