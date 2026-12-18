@@ -1,0 +1,136 @@
+{
+  "schema": "pulse-core-public-network-release/v2",
+  "semanticsVersion": "2.0.0",
+  "network": "Ethereum Sepolia",
+  "chainId": 11155111,
+  "address": "0x8aB06DDE94897891C17723C893e8E8856Ee6eD28",
+  "sourceRevision": "e7634c92d5e8280ecf06246dcc47cc94baf8f3da",
+  "versionId": "0xf399820b6db8e25ec573800295c05711b57bf98af890a4dd2d218ba0d23ac0e7",
+  "compiler": "0.8.24+commit.e11b9ed9",
+  "creationCodeHash": "0x182275fbead370a0ee30250a0ee65b0de926353c3e530c4fba81bf83fdce5e10",
+  "runtimeCodeHash": "0x4516fcd2ad8974da669601947671be29c3e61b6fa39d30a40d662062efc347e9",
+  "deployment": {
+    "transactionHash": "0x371b7c5cc370a1e6e40625914230460baba3d79a8e1b767706ee67179a8fde12",
+    "blockNumber": 12361564,
+    "blockHash": "0xc0a8510a67a0db1c1ca056b87b199d702c58060b97824def93e59fcf195c333c",
+    "deployer": "0x3e4fA9f09d8EDe66561145E1ef3bc127F80ED396",
+    "gasUsed": "4550290",
+    "effectiveGasPrice": "1060313"
+  },
+  "feeWei": "4824731640770",
+  "finality": {
+    "checkedAtUTC": "2026-12-18T08:27:51.570Z",
+    "finalizedBlock": 12361589,
+    "coreFinalized": true
+  },
+  "explorer": {
+    "status": "verified",
+    "url": "https://sepolia.etherscan.io/address/0x8aB06DDE94897891C17723C893e8E8856Ee6eD28#code",
+    "transaction": "https://sepolia.etherscan.io/tx/0x371b7c5cc370a1e6e40625914230460baba3d79a8e1b767706ee67179a8fde12",
+    "checkedAtUTC": "2026-12-18T08:11:06.200418+00:00",
+    "sourceFilesMatched": [
+      "project/src/core/PulseCoreV2.sol",
+      "project/src/interfaces/IPulseCoreV2.sol"
+    ],
+    "abiMatched": true
+  },
+  "precision": {
+    "command": "npm --prefix evm run check:core:v2",
+    "ci": "https://github.com/inshell-art/pulse/actions/runs/50252670865",
+    "seed": "0x50554c53",
+    "comparisons": 564,
+    "evmTestsPassed": 229,
+    "profile": {
+      "initAsk": "1000",
+      "initFloor": "100",
+      "k": "10000",
+      "pts": "100",
+      "premiumCap": "100",
+      "floorCap": "100",
+      "startTimestamp": "0",
+      "weiPerTick": "1",
+      "maxElapsedSeconds": "732",
+      "expectedSales": "4",
+      "minPremiumTicks": "50",
+      "minFloorStepTicks": "1",
+      "minRepeatExcessTicks": "5",
+      "claimLocalOrdering": false
+    },
+    "domain": {
+      "priceAndConfig": "uint128 payment ticks",
+      "timestamps": "uint64 seconds",
+      "round": "floor"
+    },
+    "testedRuntimeKeccak256": "0x4516fcd2ad8974da669601947671be29c3e61b6fa39d30a40d662062efc347e9"
+  },
+  "anvil": {
+    "chainId": 31337,
+    "hardfork": "shanghai",
+    "gasUsed": "660522",
+    "referenceSettlement": [
+      {
+        "second": 225,
+        "sales": "3",
+        "floorPrice": "124",
+        "gross": "799"
+      },
+      {
+        "second": 226,
+        "sales": "2",
+        "floorPrice": "155",
+        "gross": "758"
+      }
+    ]
+  },
+  "sepoliaReplay": {
+    "method": "eth_call",
+    "block": 12361564,
+    "checkedAtUTC": "2026-12-18T08:12:18.749Z",
+    "histories": [
+      {
+        "secondBudget": "150",
+        "payments": [
+          "532",
+          "126",
+          "141"
+        ],
+        "finalFloor": "124",
+        "gross": "799"
+      },
+      {
+        "secondBudget": "250",
+        "payments": [
+          "532",
+          "226"
+        ],
+        "finalFloor": "155",
+        "gross": "758"
+      },
+      {
+        "secondBudget": "225",
+        "payments": [
+          "532",
+          "126",
+          "141"
+        ],
+        "finalFloor": "124",
+        "gross": "799"
+      },
+      {
+        "secondBudget": "226",
+        "payments": [
+          "532",
+          "226"
+        ],
+        "finalFloor": "155",
+        "gross": "758"
+      }
+    ],
+    "boundaryCases": [
+      "same timestamp",
+      "repeated sale",
+      "maximum elapsed seconds",
+      "wide premium numerator"
+    ]
+  }
+}

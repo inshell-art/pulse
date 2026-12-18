@@ -6,6 +6,7 @@ Pulse is a shared on-chain auction calculator with a first-party site for explor
 
 This repository maintains:
 
+- [Pulse Core V2.0.0](evm/releases/pulse-core-v2/), the six-input calculator with a capped premium and a floor based on two consecutive payments. The [Sepolia record](evm/releases/pulse-core-v2/sepolia.json) pins its deployment and the [precision guide](docs/evm/pulse-core-v2-precision.md) covers consumer qualification.
 - [Pulse Core V1](evm/src/core/PulseCoreV1.sol), the stateless calculation contract that exposes `initialize`, `quote`, and `advance`.
 - The [Core V1 release](https://github.com/inshell-art/pulse/releases/tag/pulse-core-v1.0.0), including the ABI, interface, manifest, Sepolia record, and [downstream integration documentation](docs/evm/pulse-core-integration.md).
 - The [Pulse site](evm/playground/README.md), with a read-only Sepolia lab and an [optional, manually curated project directory](docs/site/project-listing.md). Hypothetical scenarios are saved in the user's browser.
@@ -14,7 +15,7 @@ PATH and signatures.gallery own their auction configuration, state, activation, 
 
 The design history is tracked in the [Approach B plan](docs/evm/shared-pulse-core-plan.md). The [V1 specification](docs/evm/pulse-core-api.md), [core implementation](evm/src/core/PulseCoreV1.sol), [reference consumer integration](docs/evm/pulse-core-integration.md), [gas benchmark](docs/evm/pulse-core-benchmark.md), [Task 5B review/build freeze](docs/evm/pulse-core-review.md) and [Task 6 release package](docs/evm/pulse-core-release.md) are complete through the Anvil rehearsal and [Sepolia deployment/reference rehearsal](evm/releases/pulse-core-v1/sepolia.json). Ethereum mainnet deployment is deferred.
 
-The [Pulse Core V2 auction design](docs/evm/pulse-next-design.md) is signed off for implementation. Its [integer precision gate](docs/evm/pulse-next-design.md#integer-precision-gate) remains open. Core V1 remains the released version.
+The [V2 design](docs/evm/pulse-next-design.md) describes the signed economic rule. The [V2 build](evm/releases/pulse-core-v2/manifest.json) passed its integer precision gate. Each application still needs to qualify its own configuration and settlement behavior.
 
 ## Calibrate an auction
 
