@@ -8,11 +8,21 @@ The playground simulates Pulse Core V2. Visitors adjust six settings, wait and t
 
 The chart counts seconds from opening. The reference example selects second 12. After you buy, the slider starts a new wait at zero and the chart keeps the earlier purchases. If the premium rounds to zero, the purchase marker and current ask share a point on the chart.
 
-The site checks Core V2’s identity on Ethereum Sepolia, verifies the opening state and checks the selected quote after you pause. It records a simulated purchase only when the read-only `advance` result agrees with the browser. The site never connects a wallet, submits a transaction, collects payment or mints an asset.
+The single-auction simulator checks Core V2’s identity on Ethereum Sepolia, verifies the opening state and checks the selected quote after you pause. It records a simulated purchase only when the read-only `advance` result agrees with the browser. The site never connects a wallet, submits a transaction, collects payment or mints an asset.
 
 HTTP 429 means the gateway has limited requests. Wait briefly before retrying. The site reports connection failures and mismatched calculations separately. You can still preview prices locally. A failed purchase check adds no sale, and retrying the connection never buys a copy.
 
 The demo accepts whole inputs from 1 to 1,000,000. A scenario spans up to 24 hours and 100 simulated purchases. These limits belong to the site. “Start again” keeps the current settings. Applying new settings restarts the simulation. Saved V1 scenarios stay separate.
+
+## Compare settings
+
+Open [Compare settings](https://pulse.inshell.art/#compare) to replay the same hypothetical visits in two Core V2 auctions. Edit either set of six inputs and the shared list of visit times and budgets. “My simulation” copies the applied rules from the simulator. The comparison starts both auctions at second zero with no prior sales.
+
+Visit times count whole seconds from opening, in order. Each visitor buys one copy at the ask if it is within their budget. A skip leaves that auction’s clock, previous payment and floor unchanged. Visits in the same second run in list order. The chart shows both asking prices on one clock. Filled dots mark purchases and open circles mark skips. The table gives the exact ask at each visit.
+
+Copies sold counts the purchases in the list. Gross receipts sum the prices paid before any fees. Final floor is the floor after the last visit. The example uses the second budget history in the [pricing guide](calibration-v2.md). Only the floor cap differs. With a cap of 100, two copies sell for 758 ticks in total and the floor ends at 155. With a cap of 35, four sell for 1,052 and the floor ends at 130. These hypothetical results cannot establish demand or qualify a project configuration.
+
+Comparison calculations run locally without Sepolia calls. Edits save the inputs and up to 100 visits in this browser under `pulse-core-playground/v2/compare`, separate from the simulator. Resetting the example affects only the comparison. The same 24-hour horizon applies. Budgets range from 0 to 999,999,999 whole ticks.
 
 ## What the six settings change
 

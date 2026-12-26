@@ -1,16 +1,16 @@
 // The browser uses decimal strings at the gateway boundary and integer math
 // for prices. Only chart coordinates, slider positions and labels use Number.
 const STORAGE_KEY = "pulse-core-playground/v2";
-const LIMIT = 100;
-const HORIZON = 86400;
+export const LIMIT = 100;
+export const HORIZON = 86400;
 export const reference = { initAsk: "1000", initFloor: "100", k: "10000", pts: "100", premiumCap: "100", floorCap: "100" };
-const presets = {
+export const presets = {
   reference,
   slow: { ...reference, k: "100000" },
   gentle: { ...reference, floorCap: "10" }
 };
-const fields = Object.keys(reference);
-const format = value => BigInt(value).toLocaleString("en-US");
+export const fields = Object.keys(reference);
+export const format = value => BigInt(value).toLocaleString("en-US");
 
 export function settingsError(config) {
   if (fields.some(key => typeof config?.[key] !== "string" || !/^(?:[1-9]\d{0,5}|1000000)$/.test(config[key]))) {
@@ -80,7 +80,7 @@ export function replay(saved) {
   return validTime(saved.time) ? { config, sales, time: saved.time } : null;
 }
 
-function duration(seconds) {
+export function duration(seconds) {
   const pieces = [];
   if (seconds >= 3600) pieces.push(Math.floor(seconds / 3600) + "h");
   if (seconds % 3600 >= 60) pieces.push(Math.floor(seconds % 3600 / 60) + "m");
@@ -88,13 +88,10 @@ function duration(seconds) {
   return pieces.join(" ");
 }
 
-function drawChart(chart, scenario, end) {
-  const { config, sales, time } = scenario;
-  const states = [initialize(config), ...sales.map(sale => sale.nextState)];
+export function chartAxes(chart, high, end) {
   const width = Math.max(240, chart.clientWidth);
   const height = chart.clientHeight || 270;
   const top = 16, bottom = height - 27, right = width - 14;
-  const high = Math.max(...states.map(state => Number(state.openingAsk)));
   const magnitude = 10 ** Math.floor(Math.log10(high / 4));
   const step = Math.max(1, Math.ceil(high / 4 / magnitude) * magnitude);
   const left = 12 + format(step * 4).length * 7;
@@ -108,9 +105,6 @@ function drawChart(chart, scenario, end) {
   }
   chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
   chart.replaceChildren();
-  const current = states.at(-1);
-  const price = quote(config, current, time);
-  chart.setAttribute("aria-label", `At ${duration(time)}, ask ${price} ticks, floor ${current.floorPrice}. ${sales.length} simulated purchase${sales.length === 1 ? "" : "s"}. Chart spans ${duration(end)} from opening.`);
   for (let i = 0; i <= 4; i++) {
     const level = step * i;
     add("line", { x1: left, x2: right, y1: y(level), y2: y(level), stroke: "var(--chart-grid)", "stroke-width": .7 });
@@ -122,6 +116,14 @@ function drawChart(chart, scenario, end) {
     add("text", { x: x(second), y: height - 5, "text-anchor": i === divisions ? "end" : i ? "middle" : "start" }, duration(second));
   }
 
+  return { add, x, y, width, top, bottom, end };
+}
+
+// Both modes use the same sampled price path, including the exact purchase
+// and next opening at each vertical jump.
+export function drawCurve(axes, config, sales, stroke, dashed = false) {
+  const { add, x, y, width, end } = axes;
+  const states = [initialize(config), ...sales.map(sale => sale.nextState)];
   let floors = "";
   states.forEach((state, index) => {
     const start = Number(state.epochStart);
@@ -133,8 +135,21 @@ function drawChart(chart, scenario, end) {
     for (let t = start + 1; t < finish; t += stride) path += `L${x(t)} ${y(quote(config, state, t))}`;
     path += `L${x(finish)} ${y(quote(config, state, finish))}`;
     if (sales[index]) path += "V" + y(states[index + 1].openingAsk);
-    add("path", { d: path, fill: "none", stroke: "var(--chart-active)", "stroke-width": 2.2, "stroke-linejoin": "round" });
+    add("path", { d: path, fill: "none", stroke, "stroke-dasharray": dashed ? "6 4" : "none", "stroke-width": 2.2, "stroke-linejoin": "round" });
   });
+  return floors;
+}
+
+function drawChart(chart, scenario, end) {
+  const { config, sales, time } = scenario;
+  const states = [initialize(config), ...sales.map(sale => sale.nextState)];
+  const high = Math.max(...states.map(state => Number(state.openingAsk)));
+  const axes = chartAxes(chart, high, end);
+  const { add, x, y, top, bottom } = axes;
+  const current = states.at(-1);
+  const price = quote(config, current, time);
+  chart.setAttribute("aria-label", `At ${duration(time)}, ask ${price} ticks, floor ${current.floorPrice}. ${sales.length} simulated purchase${sales.length === 1 ? "" : "s"}. Chart spans ${duration(end)} from opening.`);
+  const floors = drawCurve(axes, config, sales, "var(--chart-active)");
   add("path", { d: floors, fill: "none", stroke: "var(--chart-floor)", "stroke-width": 2, "stroke-dasharray": "6 4" });
   add("line", { x1: x(time), x2: x(time), y1: top, y2: bottom, stroke: "var(--chart-cursor)", "stroke-dasharray": "3 4" });
   for (const sale of sales) {
@@ -163,15 +178,19 @@ async function request(body) {
   return response.json();
 }
 
-export function mountLab() {
+export function loadSimulation() {
+  try { return replay(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
+  catch { return null; }
+}
+
+export function mountLab(onApply = () => {}) {
   const $ = id => document.getElementById(id);
   const slider = $("time-slider");
   const waitButtons = document.querySelectorAll("[data-wait]");
   const presetButtons = document.querySelectorAll("[data-preset]");
   const buy = $("buy-button");
-  let scenario;
-  try { scenario = replay(JSON.parse(localStorage.getItem(STORAGE_KEY))); } catch { /* Storage may be unavailable. */ }
-  scenario ??= replay({ config: reference, times: [], time: 12 });
+  let scenario = loadSimulation() ?? replay({ config: reference, times: [], time: 12 });
+  onApply(scenario.config);
   let ready = false, busy = false;
   let generation = 0, quoteId = 0, timer;
   let end = chartEnd(scenario.time);
@@ -372,6 +391,7 @@ export function mountLab() {
   }
   function restart(config) {
     scenario = replay({ config, time: 12, times: [] });
+    onApply(scenario.config);
     end = chartEnd(scenario.time);
     displaySettings(config);
     history();
@@ -400,5 +420,3 @@ export function mountLab() {
   new ResizeObserver(() => drawChart($("chart"), scenario, end)).observe($("chart"));
   return connect();
 }
-
-if (typeof document !== "undefined") mountLab();

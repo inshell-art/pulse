@@ -8,6 +8,8 @@ The public site is **https://pulse.inshell.art**, served by the Cloudflare Worke
 
 The home page starts with an artist’s pricing question. The mechanism and its market interpretation (DAA) lead to a simulation, then **What stays after a sale?** explains the specific policy in [Core V2](../releases/pulse-core-v2/). The temporary premium is capped. The first purchase leaves the floor unchanged. Each later step uses the lower of two consecutive payments. The example explains how an early sale can reduce both the final edition size and gross receipts.
 
+The lab has two modes. [Simulate a purchase](http://127.0.0.1:4173/#lab) checks the current scenario against Sepolia. [Compare settings](http://127.0.0.1:4173/#compare) runs two independent V2 histories locally from one editable sequence of visits. Compare prices, copies sold, gross receipts and final floors. A direct comparison load needs no RPC. The [playground guide](docs/playground.md#compare-settings) describes storage and the worked example.
+
 The [pricing guide](docs/calibration-v2.md) uses the two released histories. The [project directory](projects.json) identifies the contract each application actually uses. An application remains responsible for its own rules, state, payments and delivery. This site change does not migrate existing auctions.
 
 ## Ask your agent

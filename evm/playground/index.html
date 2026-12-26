@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/agent-art-sdk/0.1.5-alpha.2/reading.css">
   <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/playground.js"></script>
   <script src="/projects.js" defer></script>
   <script type="module" src="/agent.js"></script>
   <script type="module" src="/analytics.js"></script>
@@ -53,95 +53,155 @@
     </section>
 
     <section class="chapter lab" id="lab" aria-labelledby="lab-heading">
-      <h2 id="lab-heading">Try the proposition.</h2>
-      <p>Buy once and watch the ask. Wait a minute, then buy again. What happens to the floor?</p>
-      <p class="lab-context">Core V2 simulation in ticks, the smallest units of payment. No wallet or money involved. <a href="#core-implementation">How it works</a></p>
-      <div class="instrument">
-        <div class="readout-row">
-          <div><span class="readout-label">Current ask</span><div class="ask-value"><strong id="ask-value">—</strong><span>ticks</span></div></div>
-          <div class="floor-block"><span class="readout-label">Floor</span><div class="floor-value" id="floor-readout">—</div></div>
-        </div>
-        <div class="chart-wrap">
-          <svg id="chart" viewBox="0 0 640 270" role="img" aria-label="Simulated ask and floor over time"></svg>
-          <div class="chart-legend"><span><i class="legend-line"></i>Ask</span><span><i class="legend-floor"></i>Floor</span><span><i class="legend-sale"></i>Purchase</span></div>
-        </div>
-        <div class="time-control">
-          <div class="time-head"><label id="time-label" for="time-slider">Wait since opening</label><output id="time-value" for="time-slider">12s</output></div>
-          <input id="time-slider" type="range" min="0" max="120" step="1" value="12">
-          <div class="time-steps" role="group" aria-label="Wait longer">
-            <button type="button" data-wait="1">+1 sec</button>
-            <button type="button" data-wait="60">+1 min</button>
-            <button type="button" data-wait="300">+5 min</button>
+      <h2 id="lab-heading"><span id="compare">Try the proposition.</span></h2>
+      <nav class="lab-modes" id="lab-modes" aria-label="Playground mode" hidden>
+        <a href="#lab" aria-controls="simulation">Simulate a purchase</a>
+        <a href="#compare" aria-controls="comparison">Compare settings</a>
+      </nav>
+      <div id="simulation" class="lab-mode">
+        <p>Buy once and watch the ask. Wait a minute, then buy again. What happens to the floor?</p>
+        <p class="lab-context">Core V2 simulation in ticks, the smallest units of payment. No wallet or money involved. <a href="#core-implementation">How it works</a></p>
+        <div class="instrument">
+          <div class="readout-row">
+            <div><span class="readout-label">Current ask</span><div class="ask-value"><strong id="ask-value">—</strong><span>ticks</span></div></div>
+            <div class="floor-block"><span class="readout-label">Floor</span><div class="floor-value" id="floor-readout">—</div></div>
           </div>
+          <div class="chart-wrap">
+            <svg id="chart" viewBox="0 0 640 270" role="img" aria-label="Simulated ask and floor over time"></svg>
+            <div class="chart-legend"><span><i class="legend-line"></i>Ask</span><span><i class="legend-floor"></i>Floor</span><span><i class="legend-sale"></i>Purchase</span></div>
+          </div>
+          <div class="time-control">
+            <div class="time-head"><label id="time-label" for="time-slider">Wait since opening</label><output id="time-value" for="time-slider">12s</output></div>
+            <input id="time-slider" type="range" min="0" max="120" step="1" value="12">
+            <div class="time-steps" role="group" aria-label="Wait longer">
+              <button type="button" data-wait="1">+1 sec</button>
+              <button type="button" data-wait="60">+1 min</button>
+              <button type="button" data-wait="300">+5 min</button>
+            </div>
+          </div>
+          <p id="pulse-summary" class="pulse-summary" aria-live="polite">Preparing the simulation…</p>
+          <div class="action-row"><button type="button" id="buy-button" class="primary-button" disabled>Simulate purchase</button><button type="button" id="reset-button" class="text-button">Start again</button></div>
+          <p class="action-help" id="action-help" role="status"></p>
+          <button type="button" id="retry" class="text-button" hidden>Retry connection</button>
+          <p class="action-help" id="save-help" role="status"></p>
+          <noscript>Enable JavaScript to try the simulation. You can also read the <a href="#calibration-example">worked example</a>.</noscript>
         </div>
-        <p id="pulse-summary" class="pulse-summary" aria-live="polite">Preparing the simulation…</p>
-        <div class="action-row"><button type="button" id="buy-button" class="primary-button" disabled>Simulate purchase</button><button type="button" id="reset-button" class="text-button">Start again</button></div>
-        <p class="action-help" id="action-help" role="status"></p>
-        <button type="button" id="retry" class="text-button" hidden>Retry connection</button>
-        <p class="action-help" id="save-help" role="status"></p>
-        <noscript>Enable JavaScript to try the simulation. You can also read the <a href="#calibration-example">worked example</a>.</noscript>
+
+        <details class="disclosure lab-disclosure">
+          <summary>See this calculation</summary>
+          <div class="disclosure-body">
+            <p class="projection-mode"><span id="projection-mode"></span><sup><a href="#sepolia-core-note" aria-label="How this simulation uses Sepolia">*</a></sup></p>
+            <dl class="calculation-list">
+              <div><dt>Wait</dt><dd id="wait-readout"></dd></div>
+              <div><dt>Payment</dt><dd id="payment-readout"></dd></div>
+              <div><dt>Target premium</dt><dd id="pump-readout"></dd></div>
+              <div><dt>Actual premium<sup><a href="#actual-increase-note" aria-label="How the premium is capped and rounded">**</a></sup></dt><dd id="actual-pump-readout"></dd></div>
+              <div><dt>Next opening ask</dt><dd id="next-ask-readout"></dd></div>
+              <div><dt>Lower of two payments</dt><dd id="lower-readout"></dd></div>
+              <div><dt>Floor increase</dt><dd id="step-readout"></dd></div>
+              <div><dt>Next floor</dt><dd id="next-floor-readout"></dd></div>
+            </dl>
+            <p id="readout-sub" class="connection-note"></p>
+            <p class="privacy-note">Your scenario history stays in this browser. Individual calculation inputs go to a Sepolia provider. <a href="/docs/playground.md">Privacy details</a></p>
+          </div>
+        </details>
+
+        <details class="disclosure lab-disclosure" id="rules">
+          <summary>Change the rules</summary>
+          <form class="disclosure-body" id="settings">
+            <p class="controls-intro">Choose a starting point or edit the six inputs. Applying them starts a fresh simulation. The demo runs for up to 24 hours or 100 purchases.</p>
+            <div class="presets" role="group" aria-label="Example settings">
+              <button type="button" class="preset" data-preset="reference">Reference</button>
+              <button type="button" class="preset" data-preset="slow">Slower drop</button>
+              <button type="button" class="preset" data-preset="gentle">Smaller floor steps</button>
+            </div>
+            <div class="control">
+              <div class="control-label"><label for="initAsk">Initial ask</label><input id="initAsk" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="initAsk-help"></div>
+              <p id="initAsk-help">The price of the first copy at opening, in ticks.</p>
+            </div>
+            <div class="control">
+              <div class="control-label"><label for="initFloor">Initial floor</label><input id="initFloor" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="initFloor-help"></div>
+              <p id="initFloor-help">The lowest price on the first curve, in ticks.</p>
+            </div>
+            <div class="control">
+              <div class="control-label"><label for="k">Curve constant · k</label><input id="k" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="k-help"></div>
+              <p id="k-help">A larger k slows the drop. Measured in tick-seconds.</p>
+            </div>
+            <div class="control">
+              <div class="control-label"><label for="pts">Price–Time Scale · PTS</label><input id="pts" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="pts-help"></div>
+              <p id="pts-help">Ticks per second of waiting. The premium target counts at least one second.</p>
+            </div>
+            <div class="control">
+              <div class="control-label"><label for="premiumCap">Premium cap · P</label><input id="premiumCap" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="premiumCap-help"></div>
+              <p id="premiumCap-help">The premium stays below this many ticks, even after a long wait.</p>
+            </div>
+            <div class="control">
+              <div class="control-label"><label for="floorCap">Floor cap · F</label><input id="floorCap" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="floorCap-help"></div>
+              <p id="floorCap-help">Each floor increase stays below this many ticks. The floor itself can rise higher.</p>
+            </div>
+            <p class="controls-intro" id="settings-preview" role="status"></p>
+            <button type="submit" class="primary-button">Apply and restart</button>
+          </form>
+        </details>
+        <details class="disclosure lab-disclosure" id="history-details" hidden>
+          <summary>Purchase history <span id="sale-count">0</span></summary>
+          <div id="story-list" class="story-list"></div>
+        </details>
       </div>
 
-      <details class="disclosure lab-disclosure">
-        <summary>See this calculation</summary>
-        <div class="disclosure-body">
-          <p class="projection-mode"><span id="projection-mode"></span><sup><a href="#sepolia-core-note" aria-label="How this simulation uses Sepolia">*</a></sup></p>
-          <dl class="calculation-list">
-            <div><dt>Wait</dt><dd id="wait-readout"></dd></div>
-            <div><dt>Payment</dt><dd id="payment-readout"></dd></div>
-            <div><dt>Target premium</dt><dd id="pump-readout"></dd></div>
-            <div><dt>Actual premium<sup><a href="#actual-increase-note" aria-label="How the premium is capped and rounded">**</a></sup></dt><dd id="actual-pump-readout"></dd></div>
-            <div><dt>Next opening ask</dt><dd id="next-ask-readout"></dd></div>
-            <div><dt>Lower of two payments</dt><dd id="lower-readout"></dd></div>
-            <div><dt>Floor increase</dt><dd id="step-readout"></dd></div>
-            <div><dt>Next floor</dt><dd id="next-floor-readout"></dd></div>
-          </dl>
-          <p id="readout-sub" class="connection-note"></p>
-          <p class="privacy-note">Your scenario history stays in this browser. Individual calculation inputs go to a Sepolia provider. <a href="/docs/playground.md">Privacy details</a></p>
+      <div id="comparison" class="lab-mode" hidden>
+        <p>Same collectors, different rules. Each visitor buys one copy if the ask fits their budget.</p>
+        <p class="lab-context">Core V2 · Prices in ticks · Runs locally</p>
+        <div class="instrument comparison-result">
+          <table class="compare-table totals" aria-label="Hypothetical auction outcomes">
+            <thead><tr>
+              <th scope="col">Auction</th>
+              <th scope="col" class="series-a"><span class="sample"></span>A <span id="name-a"></span></th>
+              <th scope="col" class="series-b"><span class="sample"></span>B <span id="name-b"></span></th>
+            </tr></thead>
+            <tbody>
+              <tr class="editions"><th scope="row">Copies sold</th><td id="sold-a"></td><td id="sold-b"></td></tr>
+              <tr><th scope="row">Gross receipts</th><td id="gross-a"></td><td id="gross-b"></td></tr>
+              <tr><th scope="row">Final floor</th><td id="floor-a"></td><td id="floor-b"></td></tr>
+            </tbody>
+          </table>
+          <div id="price-traces">
+            <svg id="compare-chart" role="img" aria-label="Asking prices over time"></svg>
+            <div class="trace-key"><span>Ask over time</span><span>● Bought</span><span>○ Skipped</span></div>
+          </div>
+          <p id="compare-insight" class="pulse-summary" role="status"></p>
         </div>
-      </details>
 
-      <details class="disclosure lab-disclosure" id="rules">
-        <summary>Change the rules</summary>
-        <form class="disclosure-body" id="settings">
-          <p class="controls-intro">Choose a starting point or edit the six inputs. Applying them starts a fresh simulation. The demo runs for up to 24 hours or 100 purchases.</p>
-          <div class="presets" role="group" aria-label="Example settings">
-            <button type="button" class="preset" data-preset="reference">Reference</button>
-            <button type="button" class="preset" data-preset="slow">Slower drop</button>
-            <button type="button" class="preset" data-preset="gentle">Smaller floor steps</button>
+        <details class="disclosure lab-disclosure" id="compare-rules">
+          <summary>Edit auction settings</summary>
+          <div class="disclosure-body">
+            <p class="controls-intro">Start with a preset or change any of the six inputs. “My simulation” copies the settings you last applied in the simulator.</p>
+            <table class="compare-table rules-grid" aria-label="Auction settings">
+              <thead><tr><th scope="col">Setting</th><th scope="col" class="series-a">A</th><th scope="col" class="series-b">B</th></tr></thead>
+              <tbody id="rule-inputs"></tbody>
+            </table>
+            <p class="controls-intro" id="rule-error" role="alert"></p>
           </div>
-          <div class="control">
-            <div class="control-label"><label for="initAsk">Initial ask</label><input id="initAsk" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="initAsk-help"></div>
-            <p id="initAsk-help">The price of the first copy at opening, in ticks.</p>
+        </details>
+        <div class="visits">
+          <h3>Buyer visits</h3>
+          <p>Change a time or budget to replay both auctions. Count seconds from opening.</p>
+          <table class="compare-table visit-grid" aria-label="Visits and asking prices in ticks">
+            <thead><tr>
+              <th scope="col">Time (s)</th><th scope="col">Budget</th>
+              <th scope="col" class="series-a">Ask A</th><th scope="col" class="series-b">Ask B</th>
+              <th scope="col" aria-label="Remove visit"></th>
+            </tr></thead>
+            <tbody id="visit-inputs"></tbody>
+          </table>
+          <p id="visit-error" role="alert"></p>
+          <div class="visit-actions">
+            <button class="preset" id="add-visit" type="button">+ Add visit</button>
+            <button class="text-button" id="reset-comparison" type="button">Reset example</button>
           </div>
-          <div class="control">
-            <div class="control-label"><label for="initFloor">Initial floor</label><input id="initFloor" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="initFloor-help"></div>
-            <p id="initFloor-help">The lowest price on the first curve, in ticks.</p>
-          </div>
-          <div class="control">
-            <div class="control-label"><label for="k">Curve constant · k</label><input id="k" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="k-help"></div>
-            <p id="k-help">A larger k slows the drop. Measured in tick-seconds.</p>
-          </div>
-          <div class="control">
-            <div class="control-label"><label for="pts">Price–Time Scale · PTS</label><input id="pts" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="pts-help"></div>
-            <p id="pts-help">Ticks per second of waiting. The premium target counts at least one second.</p>
-          </div>
-          <div class="control">
-            <div class="control-label"><label for="premiumCap">Premium cap · P</label><input id="premiumCap" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="premiumCap-help"></div>
-            <p id="premiumCap-help">The premium stays below this many ticks, even after a long wait.</p>
-          </div>
-          <div class="control">
-            <div class="control-label"><label for="floorCap">Floor cap · F</label><input id="floorCap" type="number" inputmode="numeric" min="1" step="1" max="1000000" required aria-describedby="floorCap-help"></div>
-            <p id="floorCap-help">Each floor increase stays below this many ticks. The floor itself can rise higher.</p>
-          </div>
-          <p class="controls-intro" id="settings-preview" role="status"></p>
-          <button type="submit" class="primary-button">Apply and restart</button>
-        </form>
-      </details>
-      <details class="disclosure lab-disclosure" id="history-details" hidden>
-        <summary>Purchase history <span id="sale-count">0</span></summary>
-        <div id="story-list" class="story-list"></div>
-      </details>
+          <p class="connection-note" role="status" id="compare-storage"></p>
+        </div>
+      </div>
     </section>
 
     <section class="chapter" id="core-implementation" aria-labelledby="core-implementation-heading">
@@ -180,9 +240,9 @@
           <a href="https://github.com/inshell-art/pulse/tree/pulse-core-v1.0.0/evm/releases/pulse-core-v1">Core V1 release files ↗</a>
         </div>
       </details>
-      <p id="sepolia-core-note" class="connection-note implementation-note" tabindex="-1">* The chart runs in your browser. The playground checks the selected ask and each simulated purchase against Core V2 on Sepolia, an Ethereum test network. These read-only calls send no transaction and change no auction state.</p>
+      <p id="sepolia-core-note" class="connection-note implementation-note" tabindex="-1">* In the simulator, the playground checks the selected ask and each simulated purchase against Core V2 on Sepolia, an Ethereum test network. These read-only calls send no transaction and change no auction state. Comparisons run entirely in your browser.</p>
       <p id="actual-increase-note" class="connection-note implementation-note" tabindex="-1">** The premium approaches its cap gradually, so it is smaller than the PTS target. Rounding to whole ticks can leave the premium or floor increase at zero.</p>
-      <p class="connection-note implementation-note"><span class="network-dot" id="network-dot" aria-hidden="true"></span><span id="network-status" role="status">Checking Core V2 on Sepolia…</span> · <a href="https://sepolia.etherscan.io/address/0x8aB06DDE94897891C17723C893e8E8856Ee6eD28#code" target="_blank" rel="noopener noreferrer">View the contract ↗</a></p>
+      <p class="connection-note implementation-note"><span id="simulator-status"><span class="network-dot" id="network-dot" aria-hidden="true"></span><span id="network-status" role="status">Checking Core V2 on Sepolia…</span> · </span><a href="https://sepolia.etherscan.io/address/0x8aB06DDE94897891C17723C893e8E8856Ee6eD28#code" target="_blank" rel="noopener noreferrer">View the contract ↗</a></p>
     </section>
 
     <section class="chapter" id="where-pulse-fits" aria-labelledby="where-pulse-fits-heading">
@@ -205,7 +265,7 @@
       <p>Core calculates a price and the next auction. Your application holds the rules fixed, tracks each sale and handles payment and delivery. You can use Pulse without registering.</p>
       <div class="auction-calibration" id="calibrate">
         <h3>Calibrate an auction.</h3>
-        <p>Choose how quickly the price falls, how high it can jump and how much of a repeated price should last. <a href="/docs/calibration-v2.md">Read the V2 guide</a>.</p>
+        <p>Choose how quickly the price falls, how high it can jump and how much of a repeated price should last. <a href="#compare">Compare settings</a> or <a href="/docs/calibration-v2.md">read the V2 guide</a>.</p>
         <div data-pulse-ask="calibration">
           <details>
             <summary>Read the auction calibration prompt</summary>

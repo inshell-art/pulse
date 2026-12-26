@@ -14,7 +14,7 @@ export const publicAssets = new Map([
   ["/", ["index.html", "text/html; charset=utf-8", "/index.html"]],
   ["/projects", ["projects.html", "text/html; charset=utf-8", "/projects.html"]],
   ["/projects/", ["projects.html", "text/html; charset=utf-8", "/projects.html"]],
-  ...["app.js", "projects.js", "agent.js", "analytics.js", "analytics-core.js"].map(name => [`/${name}`, [name, "text/javascript; charset=utf-8", `/${name}`]]),
+  ...["app.js", "playground.js", "projects.js", "agent.js", "analytics.js", "analytics-core.js"].map(name => [`/${name}`, [name, "text/javascript; charset=utf-8", `/${name}`]]),
   ...readingAssets.map(([file, type]) => {
     const name = `${readingDir}/${file}`;
     return [`/${name}`, [name, `${type}; charset=utf-8`, `/${name}`]];
