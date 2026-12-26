@@ -1,244 +1,57 @@
-# pulse
+# Pulse
 
-Pulse is a shared on-chain auction calculator with a first-party site for exploring the mechanism and discovering independent projects.
+Pulse is a decentralized automatic auction. While buyers wait, the ask falls toward a floor. A purchase starts the next Dutch auction. The time spent waiting shapes the premium on the next opening ask.
 
-## Repository scope
+[Try the lab](https://pulse.inshell.art/#lab) · [Use Core V2](evm/releases/pulse-core-v2/) · [Calibrate an auction](#calibrate-an-auction) · [Run the tests](evm/README.md)
 
-This repository maintains:
+## Pulse Core V2
 
-- [Pulse Core V2.0.0](evm/releases/pulse-core-v2/), the six-input calculator with a capped premium and a floor based on two consecutive payments. The [Sepolia record](evm/releases/pulse-core-v2/sepolia.json) pins its deployment and the [precision guide](docs/evm/pulse-core-v2-precision.md) covers consumer qualification.
-- [Pulse Core V1](evm/src/core/PulseCoreV1.sol), the stateless calculation contract that exposes `initialize`, `quote`, and `advance`.
-- The [Core V1 release](https://github.com/inshell-art/pulse/releases/tag/pulse-core-v1.0.0), including the ABI, interface, manifest, Sepolia record, and [downstream integration documentation](docs/evm/pulse-core-integration.md).
-- The [Pulse site](evm/playground/README.md), with a read-only Sepolia lab and an [optional, manually curated project directory](docs/site/project-listing.md). Hypothetical scenarios are saved in the user's browser.
+[Core V2.0.0](evm/src/core/PulseCoreV2.sol) is a stateless calculator. The artist chooses six inputs. The application stores the configuration and auction state, decides when sales open, enforces buyer limits, handles payment and delivery, and records successful sales.
 
-PATH and signatures.gallery own their auction configuration, state, activation, payments, minting, and application-level tests in their own repositories. The older [`PulseAuction.sol`](evm/src/PulseAuction.sol) and adapter remain here as a standalone-auction reference and test baseline, not the shared Core integration surface.
+| Choice | Effect |
+| --- | --- |
+| `initAsk`, `initFloor` | The exact opening ask and initial lower bound in payment ticks. |
+| `k` | How slowly the ask falls, in tick-seconds. With no purchases, the opening spread halves in roughly `k / (initAsk − initFloor)` seconds. |
+| `pts`, `premiumCap` | The premium target grows by `pts` ticks per second of waiting, counting at least one second for this target alone. The actual premium stays below `premiumCap` ticks. |
+| `floorCap` | The first sale leaves the floor unchanged. Each later floor increase depends on the lower of two consecutive payments and stays below `floorCap` ticks. |
 
-The design history is tracked in the [Approach B plan](docs/evm/shared-pulse-core-plan.md). The [V1 specification](docs/evm/pulse-core-api.md), [core implementation](evm/src/core/PulseCoreV1.sol), [reference consumer integration](docs/evm/pulse-core-integration.md), [gas benchmark](docs/evm/pulse-core-benchmark.md), [Task 5B review/build freeze](docs/evm/pulse-core-review.md) and [Task 6 release package](docs/evm/pulse-core-release.md) are complete through the Anvil rehearsal and [Sepolia deployment/reference rehearsal](evm/releases/pulse-core-v1/sepolia.json). Ethereum mainnet deployment is deferred.
+Both increases can round down to zero. A price of 532 ticks in the [released examples](evm/releases/pulse-core-v2/vectors.json) reopens at 624, with the floor still at 100. If the next buyer pays 226, the floor rises to 155. Buyers with a budget of 150 can no longer buy, however long they wait.
 
-The [V2 design](docs/evm/pulse-next-design.md) describes the signed economic rule. The [V2 build](evm/releases/pulse-core-v2/manifest.json) passed its integer precision gate. Each application still needs to qualify its own configuration and settlement behavior.
+See the [signed rule](docs/evm/pulse-next-design.md) for the equations and the [integration guide](evm/releases/pulse-core-v2/README.md) for the API. Pin the chain, address, runtime hash and version from the [Sepolia record](evm/releases/pulse-core-v2/sepolia.json) and [manifest](evm/releases/pulse-core-v2/manifest.json). Each application must qualify its own inputs and settlement with the [precision checks](docs/evm/pulse-core-v2-precision.md). Ethereum mainnet deployment remains on hold.
 
 ## Calibrate an auction
 
-Start with the [Core V2 pricing guide](evm/playground/docs/calibration-v2.md) and the [two released examples](evm/releases/pulse-core-v2/vectors.json). The local playground lets you try the six settings and check the results against Sepolia.
+Start with the [pricing guide](evm/playground/docs/calibration-v2.md) or ask an agent in this checkout to use the [Pulse Auction Calibration Skill](.agents/skills/pulse-auction-calibration/SKILL.md).
 
-Use the [Pulse Auction Calibration skill](.agents/skills/pulse-auction-calibration/SKILL.md) to turn a plain-language auction intention into a Pulse V1 parameter decision table. From this checkout, ask your agent to use `$pulse-auction-calibration` and describe the opening price, starting floor, and how quickly you want the ask to reach a lower price. The skill compares the choices using V1's integer pricing model so you can decide which tradeoffs fit.
+> Use $pulse-auction-calibration for Core V2. Open at 1,000 ticks with a floor of 100. Keep the other reference settings and compare floor caps. Can all four visitors in the second example still buy? Show what changes for the last buyer.
+
+Run the [worked comparison](.agents/skills/pulse-auction-calibration/references/v2-calibration.md) locally with Node.js 22 from the repository root. This uses the integer model and needs no RPC or wallet.
+
+```sh
+node .agents/skills/pulse-auction-calibration/scripts/compare-v2.mjs . < .agents/skills/pulse-auction-calibration/references/v2-example.json
+```
 
 ## Quick start
 
-```bash
-cd evm
-npm install
+Use a checkout with full Git history for the signed design and pinned site documents. Install dependencies and verify the frozen V2 build from the repository root.
+
+```sh
+npm ci --prefix evm
+npm --prefix evm run check:core:v2
 npm test
 ```
 
-Pulse site (local preview, Sepolia calculations):
+To preview the [Pulse site](evm/playground/README.md), configure a Sepolia RPC as described there, run `npm run playground` and open [localhost](http://127.0.0.1:4173/). The lab keeps hypothetical scenarios in the browser and checks calculations with read-only calls. Site and Core releases are independent.
 
-```bash
-cd evm && npm install
-cd .. && npm run playground
-```
+## Existing integrations
 
-Open `http://127.0.0.1:4173`. The local server reads `PULSE_RPC_URL` or `SEPOLIA_RPC_URL`, falling back to the existing `~/.opsec/path/env/sepolia.env` file. See [site notes](evm/playground/README.md). The lab needs no wallet or transaction. Site releases to [pulse.inshell.art](https://pulse.inshell.art) are separate from Core releases.
+Check the [project directory](evm/playground/projects.json) before choosing a model for an existing auction. A new Core release leaves earlier contracts unchanged.
 
-Legacy PulseAuction local ETH rehearsal:
+- [Core V1](evm/releases/pulse-core-v1/) derives an integer anchor from an opening target and sets the next floor to every clearing price, including the first. The documented signatures.gallery Sepolia test uses V1. See the [V1 API](docs/evm/pulse-core-api.md) and [consumer guide](docs/evm/pulse-core-integration.md).
+- [Standalone PulseAuction](evm/README.md#legacy-pulseauction-local-devnet-eth-payment) includes settlement and an adapter for delivery. The documented PATH v0.5.0 rehearsal uses this design. Its bid, event and adapter rules belong to that contract.
 
-```bash
-cd evm
-npm run node
-# new terminal
-cd evm
-npm run deploy:local:eth
-npm run smoke:local:eth
-npm run scenario:local:eth
-```
-
-## Legacy PulseAuction local usage
-
-Pulse runs as serial auctions: each successful bid finalizes the current epoch and immediately starts the next epoch.
-
-1. Install and test:
-
-```bash
-cd evm
-npm install
-npm test
-```
-
-2. Start local devnet (Terminal A):
-
-```bash
-cd evm
-npm run node
-```
-
-3. Deploy and run baseline checks (Terminal B):
-
-```bash
-cd evm
-npm run deploy:local:eth
-npm run smoke:local:eth
-npm run scenario:local:eth
-```
-
-4. Inspect scenario result:
-
-```bash
-jq '.summary' evm/deployments/reports/localhost-cascade-eth-report.json
-```
-
-Expected: `"allChecksPass": true`.
-
-5. Manual interaction (optional):
-
-```bash
-cd evm
-npx hardhat console --network localhost
-```
-
-Inside console:
-
-```javascript
-const conn = await network.connect();
-const { ethers } = conn;
-const fs = await import("node:fs/promises");
-const dep = JSON.parse(await fs.readFile("./deployments/localhost-eth.json", "utf8"));
-
-const auction = await ethers.getContractAt("PulseAuction", dep.contracts.pulseAuction);
-const adapter = await ethers.getContractAt("StubAdapter", dep.contracts.stubAdapter);
-const [, buyer] = await ethers.getSigners();
-
-const tx = await auction.connect(buyer).bid(1_000_000n, { value: 1_000_000n });
-const receipt = await tx.wait();
-
-const sale = (await auction.queryFilter(auction.filters.Sale(), receipt.blockNumber, receipt.blockNumber))[0].args;
-const settled = (await adapter.queryFilter(adapter.filters.Settled(), receipt.blockNumber, receipt.blockNumber))[0].args;
-
-sale.epochIndex.toString();
-settled.epochIndex.toString();
-settled.tokenId.toString();
-```
-
-Notes:
-- `maxPrice` is a slippage ceiling (`ask <= maxPrice`).
-- `value` is the ETH attached to the tx (`msg.value >= ask`).
-- In ETH mode, overpayment is refunded and treasury receives exactly `ask`.
-
-## Legacy PulseAuction invariants
-
-- `openTime` is the only launch clock. Before it, bids revert and `getCurrentPrice()` is pinned to the open-time ask.
-- The first public bid is a normal epoch-0 sale, not a separate genesis mint path.
-- `maxPrice` caps acceptable execution price; it is not the amount charged.
-- In ETH mode, `msg.value` funds the bid. The treasury receives exactly the executed ask and any surplus is refunded.
-- In ERC20 mode, ETH is rejected and the contract transfers exactly the executed ask.
-- The adapter address is one-shot and must be finalized before open.
-- `Sale` events plus `getConfig()` / `getState()` must be enough for frontends and indexers to reconstruct the serial auction.
-
-## Concept
-
-PulseAuction is NFT-agnostic: the auction core does not assume a specific minting system.
-Delivery is delegated to a project-specific adapter.
-
-High-level flow:
-
-1. Buyer calls `bid(maxPrice)`.
-2. Auction computes ask from current curve state.
-3. Auction settles payment to treasury.
-4. Auction calls adapter `settle(...)` to deliver/mint.
-
-## DAA (Decentralized Automatic Auction): how it works
-
-Pulse implements a serial auction: every successful bid finalizes the current epoch and immediately starts the next epoch.
-
-At any moment the ask price is deterministic from on-chain state. There is no off-chain price schedule.
-
-### Core math (hyperbola / constant-product form)
-
-The ask is always curve-based, with pre-open time clamped to `openTime`.
-
-Let:
-- `t` = current block timestamp (seconds)
-- `tEff = max(t, openTime)`
-- `a` = `anchorTime` (seconds)
-- `b` = `floorPrice` (price units, e.g. wei)
-- `k` = `curveK` (price*seconds)
-
-Then:
-- For `tEff > a`:
-  - `ask(t) = b + floor( k / (tEff - a) )`
-- For `tEff <= a` (safety clamp near the vertical asymptote):
-  - `ask(t) = b + k`
-
-Equivalent constant-product view (ignoring integer rounding):
-- `(tEff - a) * (ask(t) - b) ~= k`
-
-So between sales, the ask decays monotonically toward `b` as time increases.
-
-Epoch 0 is initialized at deployment:
-- `curveStartTime = openTime`
-- `floorPrice = genesisFloor`
-- `anchorTime = openTime - floor(k / (genesisPrice - genesisFloor))`; `genesisPrice` is the target used to derive the anchor, and integer rounding can make the actual opening ask higher.
-
-Before `openTime`, bids are blocked and `getCurrentPrice()` is pinned to the `openTime` ask.
-
-### Epoch transition (the pump + reset)
-
-Each successful bid at time `t_last` closes an epoch and sets parameters for the next epoch.
-
-At sale time:
-- `lastPrice = ask(t_last)` (the executed sale price)
-- `deltaT = t_last - previousCurveStartTime`
-- `effectiveDeltaT = max(1, deltaT)`
-- `premium = effectiveDeltaT * pts`
-
-(`pts` is price-time scale: price units per second)
-
-Define the next epoch's target start price:
-- `initialAsk = lastPrice + premium`
-- `nextFloor = lastPrice`
-
-This pure-ratchet rule applies to every completed sale, including the first one after open.
-
-Use that target to derive the new `anchorTime`. Ignoring integer rounding, the intended relation is `ask(t_last) = initialAsk`; the implemented integer curve need not meet it exactly.
-
-Using `ask(t) = b + k / (t - a)` with `b = nextFloor`, solve for `a`:
-- `initialAsk = b + k / (t_last - a)`
-- `initialAsk - b = k / (t_last - a)`
-- `t_last - a = k / (initialAsk - b)`
-- `a = t_last - floor( k / (initialAsk - b) )`
-
-Because `initialAsk - b = premium`:
-- `anchorTime = t_last - floor( k / premium )`
-
-This creates the characteristic shape:
-- Immediately after a sale, the ask increases above the new floor. The target increment is `premium = effectiveDeltaT * pts`; rounding and the anchor clamp determine the actual increment.
-- Then the ask decays hyperbolically back toward the new floor.
-
-### Integer division and edge case
-
-All divisions are integer divisions (`floor`). Rounding is not necessarily small: with `k=10`, floor `100`, and target `106`, the anchor offset is `floor(10/6)=1` and the actual opening ask is `110`.
-
-Important edge cases:
-- If `premium > k`, then `floor(k / premium) = 0`, so `anchorTime == curveStartTime`.
-- At exactly `t == anchorTime` the curve would be undefined, so the implementation clamps to `floor + k` when `t <= anchorTime`.
-- One second later it follows `floor + floor(k / 1)`, then `floor + floor(k / 2)`, and so on.
-- `effectiveDeltaT = max(1, deltaT)` applies to all sales, keeping the premium nonzero for same-timestamp sales. Finite price and epoch bounds still apply.
-
-### Why store (`anchorTime`, `floorPrice`) instead of the whole curve?
-
-For each epoch, the entire curve is defined by small state:
-- `k` (constant)
-- `anchorTime` (`a`)
-- `floorPrice` (`b`)
-- `curveStartTime` (used to compute the next `premium`)
-
-Frontends/indexers can reconstruct asks at any timestamp and replay state transitions from events.
-
-### Provenance and references
-
-- Solidity implementation: `evm/src/PulseAuction.sol`.
-- Mechanism oracle and invariants: `docs/evm/pulse-cascade-testing-spec.md`.
-- Interactive curve model (Desmos): https://www.desmos.com/calculator/1d89f93d21
+The [project directory](docs/site/project-listing.md) is optional and manually curated. Applications can use Pulse without registering.
 
 ## License
 
-MIT
+[MIT](LICENSE)

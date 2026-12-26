@@ -1,23 +1,31 @@
 # AGENTS
 
 ## Scope
-- This repository owns the stateless Pulse Core V1 calculator in `evm/src/core/PulseCoreV1.sol`, its release artifacts and integration documentation, and the first-party Pulse site in `evm/playground/`.
-- Pulse Core stores no application configuration or auction state. Downstream application contracts own activation, state, payments, minting, and sale events. PATH and signatures.gallery integrate Core in their own repositories.
+- This repository maintains the current [Pulse Core V2](evm/releases/pulse-core-v2/), frozen [Core V1](evm/releases/pulse-core-v1/), their integration documentation, the [calibration Skill](.agents/skills/pulse-auction-calibration/SKILL.md) and the first-party site in `evm/playground/`.
+- Pulse Core stores no application configuration or auction state. Downstream applications own activation, state, payments, delivery and sale events. Check each application's release before choosing a model. The [project directory](evm/playground/projects.json) records signatures.gallery's Sepolia test on V1 and PATH v0.5.0 on standalone PulseAuction.
 - The site is a product maintained here. Its lab makes read-only Core calculations and keeps hypothetical scenarios in the user's browser; it does not run a live auction. Its project directory is optional, off-chain, and manually curated, not an auction registry.
 - `evm/src/PulseAuction.sol` and `IPulseAdapter` remain as legacy standalone-auction/reference code. Do not treat them as the shared Core integration surface.
 - Do not put project-specific minting or allowlist assumptions into Pulse Core.
 
 ## Commands
-- Install EVM deps: `cd evm && npm install`.
+- Use Node.js 22 and full Git history for pinned source checks. From the root install EVM dependencies with `npm ci --prefix evm`.
 - Compile: `npm run compile:evm` or `cd evm && npm run compile`.
 - Test: `npm test` or `cd evm && npm test`.
 - Site and lab: `npm run playground` after installing EVM dependencies.
-- Local ETH rehearsal: `cd evm && npm run node`, then `npm run deploy:local:eth && npm run smoke:local:eth && npm run scenario:local:eth`.
+- V2 build and integer precision gate from `evm/` — `npm run check:core:v2`. The separate `npm run check:core:v2 -- --config /path/to/profile.json` checks numeric limits only.
+- V1 release verification from `evm/` — `npm run test:core:release` and `npm run check:core:release`.
+- For version-specific rehearsals and standalone ETH devnet commands see [the EVM guide](evm/README.md).
 
-## Core V1 Release Invariants
+## Shared release invariants
 - `initialize`, `quote`, `advance`, and `version` are pure calculations. The core keeps no auction state, collects no payment, and emits no sale events.
-- Preserve the frozen V1 ABI, numerical behavior, and release hashes. A changed implementation requires a newly reviewed release identity and deployment address.
+- Preserve both frozen ABIs, numerical behavior, release bundles and hashes. A changed implementation requires a newly reviewed release identity and deployment address.
 - Consumers pin an approved chain ID, Core address, and runtime code hash. The lab labels every simulated purchase as hypothetical. Project cards must not claim live auctions without public application-level evidence.
+
+## Version-specific pricing
+- V2 follows the [signed rule](docs/evm/pulse-next-design.md). Use six positive uint128 inputs, whole payment ticks and uint64 seconds. Require `initAsk > initFloor` and `floorCap ≤ min(initFloor, premiumCap)`. Open exactly at `initAsk`. Only the premium target counts at least one second.
+- The first V2 payment leaves the floor unchanged. Later floor steps use the lower of two consecutive payments. Both moves can round to zero. A successful sale reopens at payment plus premium. Rejected visits preserve the previous payment and epoch start.
+- Use the [V2 precision guide](docs/evm/pulse-core-v2-precision.md) for build and consumer evidence. A passing model comparison leaves project settlement, replay and rollback checks pending.
+- V1 uses an integer anchor derived from a target and sets the next floor to each clearing price. Keep the [V1 API](docs/evm/pulse-core-api.md) and its model separate from V2.
 
 ## Legacy PulseAuction Invariants
 - `openTime` is canonical. Bids before `openTime` must revert, and pre-open price reads must be pinned to the open-time ask.
