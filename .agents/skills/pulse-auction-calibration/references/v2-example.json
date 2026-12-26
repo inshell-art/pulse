@@ -1,0 +1,30 @@
+{
+  "grid": {
+    "initAsk": "1000",
+    "initFloor": "100",
+    "k": "10000",
+    "pts": "100",
+    "premiumCap": "100",
+    "floorCap": ["10", "35", "39", "40", "100"]
+  },
+  "startTimestamp": "0",
+  "opening": [
+    { "afterSeconds": "12", "maxAsk": "532" }
+  ],
+  "visits": [
+    { "afterSeconds": "12", "budget": "600" },
+    { "afterSeconds": "72", "budget": "250" },
+    { "afterSeconds": "372", "budget": "150" },
+    { "afterSeconds": "732", "budget": "150" }
+  ],
+  "minSales": "4",
+  "precision": {
+    "weiPerTick": "1",
+    "maxElapsedSeconds": "732",
+    "expectedSales": "4",
+    "minPremiumTicks": "50",
+    "minFloorStepTicks": "1",
+    "minRepeatExcessTicks": "5",
+    "claimLocalOrdering": false
+  }
+}

@@ -1,28 +1,24 @@
 ---
 name: pulse-auction-calibration
-description: Discuss a Pulse V1 auction in natural language and turn its pricing intent into a human decision table of opening prices, decay, and post-sale pumps. Use for Pulse parameter selection, feasibility, or revising Sig, PATH, or other auction candidates.
+description: Translate an artist’s pricing goals into a decision table for Pulse Core V2 or an existing V1 auction. Compare opening prices, waiting times, post-sale premiums, floor changes and buyer budgets using the matching integer model.
 ---
 
-# Calibrate a Pulse V1 auction
+# Calibrate a Pulse auction
 
-Work with the auction owner to express the intended buyer experience, then compare configurations against it. Read [the V1 calibration reference](references/v1-calibration.md) for the mechanism, examples, and integer comparison helper.
+## Establish the version and intent
 
-## Discuss the intention
+- For a new Pulse auction, start with Core V2 and state that assumption. For an existing work, check the application release and its clock, payment unit and activation rules. If the version is unclear, clarify before giving numbers. A new calculator release does not migrate an application.
+- Ask only for missing choices that change the comparison. Record the owner’s words as hard bounds, preferences with tolerances, or illustrative conditions. Distinguish a drop in the whole price from a drop in the premium above the floor.
+- Keep edition size, free allocations, eligibility, expiry and transaction cadence with the application. For a hypothetical comparison, state any assumed timing, budgets and units. A specified visit is an opportunity to buy. Paid volume and pace measure buying activity, with clearing prices as context.
 
-- Identify the work, payment unit, pricing version, and when the paid curve opens. Read application rules when relevant. Edition size, free allocation, expiry, and transaction cadence belong to the selling application.
-- Ask only for missing choices that affect the comparison. Establish what the first buyer may pay, how low the opening ask may fall, which price should be reachable after how much quiet time, and how much extra a buyer should face after a sale. Clarify whether a percentage applies to the whole ask or the premium above the floor.
-- Record each condition in the owner's words and as a measurable expression. Mark hard bounds, preferences with tolerances, and illustrative reference conditions. A preceding sale gap used to define a quote is a reference input. Actual paid units, cadence, and clearing prices are evidence of buying activity. Checkpoints and imposed purchases characterize the mechanism; buyer responses remain open.
-- Surface the V1 floor policy early. Every paid sale permanently raises or preserves the next floor at its clearing price. If the owner needs later buyers to reach a lower price, show the conflict before choosing coefficients.
+## Choose one model
 
-## Compare candidates
-
-1. Set the price band, then derive the decay scale `k` from quiet opening behavior. With `k` in view, derive `pts` from post-sale quote or wait constraints. Translate buyer budgets into when those prices become reachable.
-2. For the established Sig calibration policy, use exact powers of ten for raw `k` and `pts`. Confirm the policy for another auction or when the owner changes it. The contract handles a wider integer domain. Record units and the allowed grid or range explicitly. Compare the adjacent candidates when an ideal value is between grid points. For a complete menu, enumerate all pairs admitted by the agreed domain and account for failures and exclusions.
-3. Verify opening quotes, subsequent quotes, bounds, and reverts with the intended release's integer implementation or its trusted executable model. Use the application’s actual start time when known. Label an assumed timestamp and an unverified application binding. If exact evaluation is unavailable, mark formula results approximate. For PATH's standalone auction, check that release before applying V1 Core results to it.
-4. Show which constraints are incompatible or which candidates miss by how much. Ask the owner which requirement can move when the remaining choices depend on that tradeoff. Preserve the original grid and bounds in the record.
+- **Core V2** — Read [the six-input workflow](references/v2-calibration.md). Determine the opening band, quiet-time target, temporary premium and permanent effect of repeat purchases. Compare the same visits across candidates with [the V2 helper](scripts/compare-v2.mjs). Verify both the first sale and a later pair. Keep voluntary price grids separate from contract limits.
+- **Core V1** — Read [the V1 reference](references/v1-calibration.md) and use [the V1 helper](scripts/compare-v1.mjs). Confirm the actual opening quote from the integer anchor. Each payment becomes the next floor, including the first. Flag any incompatible later budget. Derive `k` from quiet behavior, then `pts` from the intended post-sale quote. For Sig, check the V1 reference for the applicable policy before choosing a price band. Respect the raw powers-of-ten grid for `k` and `pts`. Where the reference specifies `policy: sig`, use it and enforce all four raw inputs without rounding. Confirm other projects’ grids independently.
+- **Standalone PulseAuction** — Verify the specific application contract and its settlement rules separately. A Core replay alone cannot validate a standalone auction.
 
 ## Return the decision table
 
-State the auction intention in plain language. Give the constraints with their units, timestamps or reference gaps, and priority. Include candidate values, the buyer-facing ETH or token quotes and times, and a pass or miss for each hard bound. Keep rejected candidates or give their counts and reasons if the grid is large. Explain the most relevant tradeoff in ordinary language.
+Declare the exact version, units, timestamps or reference gaps, allowed grid and priorities. Show the input values, timed quotes in the buyer’s currency when known, premiums, floor steps and which budgets still buy. For each hard bound give pass or miss and the amount. Report exclusions and counts. Claim exhaustive coverage only over a fully enumerated, declared domain.
 
-Separate a recommendation from the owner's selection. Record the chosen row and its rationale when the owner supplies them. Deployment and configuration changes require their own authorization.
+Explain the tradeoff between the closest alternatives and what could make an infeasible request possible. Label estimates if the matching executable model is unavailable. Separate observed sales, hypothetical replays, numeric checks and consumer acceptance. Leave the selection with the owner and record their rationale when they choose. Configuration changes and deployment require separate authorization.

@@ -1,173 +1,101 @@
-# Pulse (EVM / Solidity)
+# Pulse on Ethereum
 
-This folder contains the released shared Pulse Core, its EVM tests and release artifacts, and the first-party Pulse site.
+Start with [Pulse Core V2.0.0](releases/pulse-core-v2/). Both Core versions calculate prices and state transitions. Only the legacy `PulseAuction` contract here accepts bids and settles sales.
 
-- `src/core/PulseCoreV1.sol` and `src/interfaces/IPulseCore.sol`: the stateless V1 calculation surface.
-- `releases/pulse-core-v1/`: frozen ABI, interface, manifest, vectors, and Sepolia deployment record for downstream consumers.
-- `playground/`: Pulse site, including a local lab that calls the Sepolia Core without a wallet or transaction and an optional project directory.
-- `src/PulseAuction.sol` and `src/interfaces/IPulseAdapter.sol`: older standalone-auction/reference implementation.
+## Core V2
 
-Mocks (for local testing/integration):
+Use Node.js 22 and a full checkout. From the repository root, run the following commands.
 
-- `evm/src/mocks/StubAdapter.sol`
-- `evm/src/mocks/EvilAdapter.sol`
-- `evm/src/mocks/MockERC20.sol`
-
-Full test strategy/spec:
-
-- `docs/evm/pulse-cascade-testing-spec.md`
-- `docs/evm/rehearsal-handbook.md`
-
-## Hardhat
-
-```bash
+```sh
 cd evm
-npm install
+npm ci
+npm run check:core:v2
 npm test
-npm run estimate:deploy:cost
+```
+
+The [precision gate](../docs/evm/pulse-core-v2-precision.md) checks the signed design, optimized build, integer model, [example histories](releases/pulse-core-v2/vectors.json), reference consumer and frozen hashes. `npm test` runs the wider Hardhat suite. The independent [site and gateway tests](playground/README.md) cover the read-only Sepolia lab.
+
+### Integrate a consumer
+
+1. Use the [V2 interface](releases/pulse-core-v2/IPulseCoreV2.sol) or [ABI](releases/pulse-core-v2/IPulseCoreV2.abi.json). Check chain ID, address, runtime hash and `version()` against the [release](releases/pulse-core-v2/README.md) and [Sepolia record](releases/pulse-core-v2/sepolia.json). Ethereum mainnet is on hold.
+2. [Calibrate the six inputs](../.agents/skills/pulse-auction-calibration/references/v2-calibration.md). Use positive uint128 integers in payment ticks, tick-seconds (`k`) and ticks per second (`pts`). Require `initAsk > initFloor` and `floorCap ≤ min(initFloor, premiumCap)`. Choose a tick value and a uint64 clock in seconds.
+3. Call `initialize` at activation. Preserve the returned state, including the previous payment. Use `quote` for inspection. On a sale, `advance` returns the payment, premium, floor increase and complete next state. The next ask already includes the premium. Commit that state atomically with payment and delivery.
+4. Run `npm run check:core:v2 -- --config /path/to/profile.json` from `evm/` with the [project profile](../docs/evm/pulse-core-v2-precision.md#before-accepting-a-project-configuration). This checks numeric bounds only. Test the actual consumer at quote −1, quote and quote +1 tick, including failed settlement, rollback and replay.
+
+For local rehearsal, `npm run rehearse:core:v2:anvil` targets a fresh Shanghai Anvil on chain 31337. For optional read-only verification, `npm run smoke:core:v2:sepolia` uses a Sepolia `PULSE_RPC_URL`. See the [calculator](src/core/PulseCoreV2.sol) and [reference consumer](src/mocks/PulseV2ConsumerHarness.sol).
+
+## Core V1
+
+Keep existing consumers on their pinned [V1 release](releases/pulse-core-v1/) and [V1 interface](src/interfaces/IPulseCore.sol). V1 uses an opening target, an integer anchor and the last payment as the next floor. Its [API](../docs/evm/pulse-core-api.md) and [integration guide](../docs/evm/pulse-core-integration.md) describe those rules.
+
+From `evm/` run `npm run test:core:release` and `npm run check:core:release` for the [frozen V1 build](../docs/evm/pulse-core-review.md). The unversioned `rehearse:core:local` and `smoke:core:sepolia` scripts also target V1. See the [V1 release procedure](../docs/evm/pulse-core-release.md), [Sepolia rehearsal](releases/pulse-core-v1/sepolia.json) and [original integration plan](../docs/evm/shared-pulse-core-plan.md).
+
+The [V1 gas benchmark](../docs/evm/pulse-core-benchmark.md) compares two consumers with embedded math against two consumers sharing one calculator. Run these commands from `evm/`.
+
+```sh
 BENCH_ALLOCATION_SLOTS=1024 npm run benchmark:core
 BENCH_ALLOCATION_SLOTS=1024 npm run benchmark:core:optimized
 ```
 
-Override assumptions (optional):
-
-```bash
-GAS_PRICE_GWEI=20 ETH_USD=3000 npm run estimate:deploy:cost
-```
-
-The A/B gas benchmark compares two embedded-math reference consumers against one
-public core plus two shared-core consumers. See the [Task 5A report](../docs/evm/pulse-core-benchmark.md)
-for measured deployment and purchase gas, compiler settings and limits. The
-optimized command uses separate artifacts and does not change the normal build.
-
-The [Task 5B review](../docs/evm/pulse-core-review.md) freezes the optimized V1 core
-in `releases/pulse-core-v1/`. Verify it with `npm run test:core:release` and
-`npm run check:core:release`. The checker rejects changed source, settings or
-artifacts. `npm run rehearse:core:local` exercises the frozen build with two
-reference consumers; `npm run prepare:core:deployment` creates an unsigned
-chain-specific transaction, and `npm run verify:core:deployment` checks an
-existing deployment. See the [release procedure](../docs/evm/pulse-core-release.md).
-The [Sepolia core and two-consumer rehearsal](releases/pulse-core-v1/sepolia.json)
-are verified on-chain. The full local reference rehearsal also passed on Anvil.
-Ethereum mainnet deployment is deferred.
-
 ## Legacy PulseAuction local devnet (ETH payment)
 
-`PulseAuction` supports native ETH settlement when `paymentToken == address(0)`.
+[PulseAuction](src/PulseAuction.sol) runs a serial auction, settles each successful bid with the treasury and calls an [adapter](src/interfaces/IPulseAdapter.sol) to deliver the work. These commands exercise that contract on a local Hardhat network.
 
-In one terminal:
+From the repository root run `cd evm && npm run node`. In a second terminal run the following commands from the root.
 
-```bash
-cd evm
-npm run node
-```
-
-In another terminal:
-
-```bash
+```sh
 cd evm
 npm run deploy:local:eth
 npm run smoke:local:eth
 npm run scenario:local:eth
+jq '.summary' deployments/reports/localhost-cascade-eth-report.json
 ```
 
-`deploy:local:eth` writes deployment metadata to `evm/deployments/localhost-eth.json`.
-`scenario:local:eth` writes a cascade report to `evm/deployments/reports/localhost-cascade-eth-report.json`.
+Check that `allChecksPass` is true. The deployment metadata is in `evm/deployments/localhost-eth.json`. The separate `npm run estimate:deploy:cost` command estimates standalone auction and adapter deployment. See the [rehearsal handbook](../docs/evm/rehearsal-handbook.md) and [cascade testing specification](../docs/evm/pulse-cascade-testing-spec.md).
 
-## Quick Rehearsal
+### Inspect a local bid
 
-Verify scenario summary:
-
-```bash
-jq '.summary' ~/Projects/pulse/evm/deployments/reports/localhost-cascade-eth-report.json
-```
-
-Expected: `"allChecksPass": true`.
-
-Manual bid walkthrough:
-
-```bash
-cd evm
-npx hardhat console --network localhost
-```
+After the rehearsal, run `npx hardhat console --network localhost` from `evm/`. Use a local test signer.
 
 ```javascript
-const conn = await network.connect();
-const { ethers } = conn;
+const { ethers } = await network.connect();
 const fs = await import("node:fs/promises");
 const dep = JSON.parse(await fs.readFile("./deployments/localhost-eth.json", "utf8"));
-
 const auction = await ethers.getContractAt("PulseAuction", dep.contracts.pulseAuction);
 const adapter = await ethers.getContractAt("StubAdapter", dep.contracts.stubAdapter);
 const [, buyer] = await ethers.getSigners();
-
 const tx = await auction.connect(buyer).bid(1_000_000n, { value: 1_000_000n });
 const receipt = await tx.wait();
-
 const sale = (await auction.queryFilter(auction.filters.Sale(), receipt.blockNumber, receipt.blockNumber))[0].args;
 const settled = (await adapter.queryFilter(adapter.filters.Settled(), receipt.blockNumber, receipt.blockNumber))[0].args;
-
-sale.epochIndex.toString();
-settled.epochIndex.toString();
-settled.tokenId.toString();
+[sale.epochIndex, settled.epochIndex, settled.tokenId]
 ```
 
-Notes:
-- `maxPrice` is a slippage cap (`ask <= maxPrice`).
-- `value` is attached ETH (`msg.value >= ask`).
-- In ETH mode, overpayment is refunded and treasury receives exactly `ask`.
+### Standalone pricing math
 
-## Release Checks
+The [original curve](https://www.desmos.com/calculator/1d89f93d21) uses an integer time anchor. Write `k` for `curveK`, `a` for `anchorTime`, `b` for `floorPrice` and `t` for the later of the block timestamp and `openTime`.
 
-Before a public deployment, run:
-
-```bash
-npm test
-npm run estimate:deploy:cost
+```text
+ask = b + floor(k / (t − a))     when t > a
+ask = b + k                      when t ≤ a
 ```
 
-Manual launch checks:
+Epoch 0 starts at `openTime` with `b = genesisFloor` and `a = openTime − floor(k / (genesisPrice − b))`. The target can differ from the opening quote. With `k = 10`, floor 100 and target 106, the offset rounds down to one second, so the quote is 110.
 
-- Confirm `openTime`, `genesisPrice`, `genesisFloor`, `k`, and `pts` from `getConfig()`.
-- Confirm `curveActive()` is false before `openTime` and true at or after `openTime`.
-- Confirm the adapter is nonzero before open and cannot be changed after it is set.
-- Confirm ETH or ERC20 settlement mode matches the release plan.
-- Confirm indexers/frontends read price from the contract, not from copied constructor constants.
+Every sale, including the first, replaces the floor with the price paid and starts a new curve at the sale timestamp.
 
-## Publish-Ready Invariants
+```text
+premium   = pts × max(1, saleTime − curveStartTime)
+target    = payment + premium
+nextFloor = payment
+nextAnchor = saleTime − floor(k / premium)
+```
 
-Constructor params:
+When the premium exceeds `k`, the offset is zero. The clamp yields `nextFloor + k` both at the purchase and one second later. The subsequent ask falls toward the floor. Finite time, price and epoch bounds still apply.
 
-- `openTime`: canonical launch timestamp. Bids before this timestamp revert; pre-open price reads are pinned to the opening ask.
-- `k`: constant-product curve constant.
-- `genesisPrice`: target used to derive the initial anchor; integer rounding can make the actual opening ask higher.
-- `genesisFloor`: initial floor.
-- `initialPts`: price-time scale used to pump the next curve after each sale.
-- `paymentToken`: zero address for ETH settlement, ERC-20 contract for token settlement.
-- `treasury`: payment recipient. In native ETH mode it receives exactly the ask.
-- `mintAdapter`: downstream delivery adapter. It may be zero only if initialized by the deployer before `openTime`.
+### Standalone release checks
 
-Role and freeze model:
-
-- Pulse has no admin role after construction.
-- `deployer` can call `initializeMintAdapter` exactly once, only before `openTime`, and only when constructor `mintAdapter` was zero.
-- A nonzero constructor `mintAdapter` is effectively frozen.
-
-Irreversible actions:
-
-- Each successful `bid(maxPrice)` settles the current epoch, transfers the ask, calls the adapter, advances `epochIndex`, and starts the next curve.
-- The first public bid is a normal epoch-0 sale, not a genesis sale.
-- One bid per block is enforced by `lastBlock`.
-
-Metadata/event/indexer expectations:
-
-- Indexers reconstruct the auction from `Sale` events plus `getConfig()` and `getState()`.
-- Stable `Sale` event fields: `buyer`, `epochIndex`, `price`, `timestamp`, `nextAnchorA`, `nextFloorB`.
-- `LaunchConfigured(openTime,deployedAt)` anchors launch timing.
-
-Deploy-time assumptions:
-
-- Downstream projects own NFT-specific adapter behavior.
-- For PATH, the adapter must be wired/frozen downstream before public open.
-- For ETH mode, caller sends `msg.value >= ask`; overpayment is refunded and treasury receives exactly `ask`.
-- For ERC-20 mode, caller sends `msg.value == 0`; Pulse transfers exactly `ask`.
+- Verify `openTime`, `genesisPrice`, `genesisFloor`, `k` and `pts` in `getConfig()`. Before opening, `curveActive()` is false, reads return the opening ask and bids revert. The first public purchase is a normal epoch-0 sale. `lastBlock` limits purchases to one per block.
+- Verify `paymentToken`, `treasury` and `mintAdapter`. A zero constructor adapter can be set only once by the deployer before opening. A nonzero adapter is fixed. Check the application's delivery behavior before launch.
+- `bid(maxPrice)` requires `ask ≤ maxPrice`. For native ETH, `paymentToken` is zero and `msg.value` must cover the ask. The treasury receives the exact ask and the excess returns to the buyer. ERC-20 mode requires zero ETH and transfers exactly the ask.
+- Reconstruct sales from `getConfig()`, `getState()` and `Sale` events. Keep `buyer`, `epochIndex`, `price`, `timestamp`, `nextAnchorA` and `nextFloorB` stable. `LaunchConfigured(openTime,deployedAt)` records launch timing.
