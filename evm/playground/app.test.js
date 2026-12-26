@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { advance, initialize, matches, mountLab, quote, reference, replay, settingsError, targetPremium } from "./app.js";
+import { compareVisits, drawComparison, insight, restoreComparison, visitsError } from "./playground.js";
 import * as v1 from "../test/helpers/pulseCoreSpecModel.js";
 import * as model from "../test/helpers/pulseCoreV2Model.js";
 
@@ -90,7 +91,7 @@ test("the current playground, release links and calibration prompt agree on V2",
   const ids = Array.from(html.matchAll(/\bid="([^"]+)"/g), m => m[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(anchor), anchor);
-  for (const [, id] of read("./app.js").matchAll(/\$\("([a-z-]+)"\)/g)) assert.ok(ids.includes(id), id);
+  for (const [, id] of (read("./app.js") + read("./playground.js")).matchAll(/\$\("([a-z-]+)"\)/g)) assert.ok(ids.includes(id), id);
 });
 
 test("only the premium target counts a full second at opening", () => {
@@ -248,3 +249,113 @@ test("throttled identity, initialization, quote and purchase keep the preview an
   await click("buy-button");
   assert.deepEqual(saved().times, [1]);
 });
+
+const visitsFrom = history => history.map(({ time, budget }) => ({ time: Number(time), budget }));
+const sharedVisits = visitsFrom(vectors.histories[1]);
+const comparison = { a: reference, b: { ...reference, floorCap: "35" }, visits: sharedVisits };
+
+test("comparison replays each released history independently on both sides", () => {
+  for (const history of vectors.histories) {
+    const result = compareVisits({ a: reference, b: reference, visits: visitsFrom(history) });
+    assert.deepEqual(result.a, result.b);
+    assert.notEqual(result.a.sales, result.b.sales);
+    assert.match(insight(result), /identical/);
+    for (const [i, entry] of result.a.history.entries()) {
+      const expected = history[i];
+      assert.equal(entry.ask, expected.ask);
+      assert.equal(entry.time, +expected.time);
+      assert.deepEqual(entry.sale?.nextState ?? null, expected.sale?.next ?? null);
+    }
+  }
+});
+
+test("the shared budget fork changes later asks without resetting skipped auctions", () => {
+  for (const [budget, sold, gross, floor] of [["225", 3, "799", "124"], ["226", 2, "758", "155"], ["227", 2, "758", "155"]]) {
+    const input = structuredClone(comparison);
+    input.visits[1].budget = budget;
+    const snapshot = structuredClone(input);
+    const result = compareVisits(input);
+    assert.deepEqual(input, snapshot);
+    assert.deepEqual([result.a.sales.length, result.a.gross, result.a.floor], [sold, gross, floor]);
+    assert.deepEqual(result.a.history.map(x => x.time), result.b.history.map(x => x.time));
+  }
+  const result = compareVisits(comparison);
+  assert.match(insight(result), /visit 3.*150.*B for 147.*182/);
+  assert.deepEqual([result.b.sales.length, result.b.gross, result.b.floor], [4, "1052", "130"]);
+  assert.deepEqual(result.b.history.map(x => x.ask), ["532", "226", "147", "147"]);
+  const swapped = compareVisits({ ...comparison, a: comparison.b, b: comparison.a });
+  assert.deepEqual(swapped, { a: result.b, b: result.a });
+  assert.match(insight(swapped), /A for 147/);
+});
+
+test("the comparison agrees with the independent V2 model across all 100 reference floor caps", () => {
+  for (let cap = 1; cap <= 100; cap++) {
+    const config = { ...model.referenceConfig, floorCap: BigInt(cap) };
+    const { b } = compareVisits({ ...comparison, b: strings(config) });
+    let state = model.initialize(config, 0n), total = 0n;
+    for (const row of b.history) {
+      const price = model.quote(config, state, BigInt(row.time));
+      assert.equal(row.ask, String(price));
+      if (price > BigInt(row.budget)) {
+        assert.equal(row.sale, null);
+      } else {
+        state = model.advance(config, state, BigInt(row.time)).next;
+        assert.deepEqual(row.sale.nextState, strings(state));
+        total += price;
+      }
+    }
+    assert.equal(b.gross, String(total));
+    assert.equal(b.floor, String(state.floorPrice));
+  }
+});
+
+test("same-second visits, zero lift, no buyers and long waits keep their own clocks", () => {
+  const visits = [0, 0, 86400].map(time => ({ time, budget: "1000" }));
+  const result = compareVisits({ ...comparison, b: { ...reference, premiumCap: "1", floorCap: "1" }, visits });
+  assert.deepEqual(result.a.history.map(x => x.ask), ["1000", "1050", "100"]);
+  assert.deepEqual(result.b.history.map(x => x.ask), ["1000", "1000", "100"]);
+  const none = compareVisits({ ...comparison, visits: [{ time: 86400, budget: "0" }] });
+  assert.deepEqual([none.a.gross, none.b.floor, none.a.sales.length], ["0", "100", 0]);
+  const full = compareVisits({ ...comparison, visits: Array(100).fill({ time: 0, budget: "999999999" }) });
+  assert.equal(full.a.sales.length, 100);
+});
+
+test("comparison storage accepts only valid inputs and recomputes derived values", () => {
+  const dirty = { ...comparison, a: { ...reference, extra: "ignored" }, gross: "1",
+    visits: sharedVisits.map(v => ({ ...v, ask: "1" })) };
+  assert.deepEqual(restoreComparison(dirty), comparison);
+  assert.equal(compareVisits(restoreComparison(dirty)).a.gross, "758");
+  for (const visits of [null, [], [null], Array(101).fill(sharedVisits[0]), [...sharedVisits].reverse(),
+    ...[-1, 0.5, 86401, "0", NaN].map(time => [{ time, budget: "100" }]),
+    ...["-1", "1.1", "1000000000", "", 200].map(budget => [{ time: 0, budget }])]) {
+    assert.ok(visitsError(visits));
+    assert.equal(restoreComparison({ ...comparison, visits }), null);
+    assert.throws(() => compareVisits({ ...comparison, visits }), RangeError);
+  }
+  assert.equal(restoreComparison({ ...comparison, b: { ...reference, floorCap: "101" } }), null);
+  assert.equal(restoreComparison({ config: reference, times: [12], time: 12 }), null);
+});
+
+for (const width of [256, 624]) {
+  test("comparison chart distinguishes skips from purchases at width " + width, async t => {
+    const { get, calls } = await labFixture(t, { width });
+    const before = calls.slice();
+    const chart = get("compare-chart");
+    Object.assign(chart, { clientWidth: width, clientHeight: 186 });
+    for (const visits of [sharedVisits, [{ time: 0, budget: "0" }], [{ time: 86400, budget: "100" }]]) {
+      drawComparison(chart, compareVisits({ ...comparison, visits }));
+      const dots = chart.children.filter(n => n.tag === "circle").map(n => n.attrs);
+      assert.equal(dots.length, visits.length * 2);
+      for (const dot of dots) assert.ok(+dot.cx > 4 && +dot.cx < width - 4 && +dot.cy >= 4 && +dot.cy < 186);
+      const paths = chart.children.filter(n => n.tag === "path").map(n => n.attrs);
+      assert.ok(paths.every(path => !/NaN|Infinity/.test(path.d)));
+      assert.deepEqual(new Set(paths.map(p => p["stroke-dasharray"])), new Set(["none", "6 4"]));
+      if (visits === sharedVisits) {
+        assert.equal(dots[2].fill, "var(--panel)");
+        assert.equal(dots[6].fill, "var(--chart-floor)");
+        assert.ok(Math.abs(dots[2].cx - dots[6].cx) > 8);
+      }
+    }
+    assert.deepEqual(calls, before);
+  });
+}

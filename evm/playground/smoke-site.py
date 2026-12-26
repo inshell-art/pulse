@@ -14,7 +14,7 @@ def call(body,header=True):
     if header: headers['X-Pulse-Playground']='1'
     req=urllib.request.Request(base+'/api/call',data=json.dumps(body).encode(),headers=headers)
     with urllib.request.urlopen(req,timeout=25) as r: return json.load(r)
-paths=['/', '/projects', '/projects/', '/app.js', '/projects.js', '/agent.js', '/styles.css', '/favicon.svg', '/robots.txt', '/projects.json', '/docs/agent-index.json', '/docs/agent-prompt.txt', '/docs/pulse.md', '/docs/playground.md', '/docs/calibration-v2.md']
+paths=['/', '/projects', '/projects/', '/app.js', '/playground.js', '/projects.js', '/agent.js', '/styles.css', '/favicon.svg', '/robots.txt', '/projects.json', '/docs/agent-index.json', '/docs/agent-prompt.txt', '/docs/pulse.md', '/docs/playground.md', '/docs/calibration-v2.md']
 pages={path:get(path) for path in paths}
 assert all(pages.values())
 index=json.loads(pages['/docs/agent-index.json'])

@@ -1,6 +1,6 @@
 {
   "schema": "pulse.public-knowledge-index/v1",
-  "version": "2026-12-18-r19-core-v2",
+  "version": "2026-12-26-r20-compare",
   "language": "en",
   "purpose": "Public, read-only discovery for visitors using their own agents.",
   "publication": {
@@ -71,8 +71,8 @@
       "title": "Core V2 playground, directory and privacy",
       "url": "/docs/playground.md",
       "authority": "site-documentation",
-      "useFor": "Hypothetical purchases, local previews, Sepolia checks, scenario storage, browser analytics retirement, edge reporting and limits of the directory and gateway status.",
-      "sha256": "ca578f1ba41fa13fec627b6ffdb09dae785f881546ff53044741462953d1f730",
+      "useFor": "Hypothetical purchases, local comparisons of two configurations against the same visits and budgets, Sepolia checks, scenario storage, browser analytics retirement, edge reporting and limits of the directory and gateway status.",
+      "sha256": "e2f6ebdcf614950c569d8a361b0043f55c3c1a55f6f333a0e9deb4fb46aa1881",
       "assets": []
     },
     {
