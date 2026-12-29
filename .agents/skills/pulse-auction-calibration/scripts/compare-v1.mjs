@@ -42,6 +42,22 @@ const genesisFloor = integer(input.genesisFloor, "genesisFloor");
 const start = integer(input.startTime, "startTime");
 const kValues = candidates(input.kValues, "kValues");
 const ptsValues = candidates(input.ptsValues, "ptsValues");
+if (input.policy !== undefined && input.policy !== "sig") {
+  throw new TypeError("Unknown calibration policy");
+}
+if (input.policy === "sig") {
+  const requirePower = (name, value) => {
+    if (!/^10*$/.test(value.toString())) {
+      throw new RangeError(`Sig requires ${name} to be an exact power of ten in raw units`);
+    }
+  };
+  requirePower("genesisPrice", genesisPrice);
+  requirePower("genesisFloor", genesisFloor);
+  for (const k of kValues) requirePower("k", k);
+  for (const pts of ptsValues) requirePower("pts", pts);
+  if (genesisPrice <= genesisFloor) throw new RangeError("Sig requires genesisPrice > genesisFloor");
+}
+
 const opening = (input.opening ?? []).map(checkpoint);
 const afterSale = (input.afterSale ?? []).map(row => ({
   ...checkpoint(row),
