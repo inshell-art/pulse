@@ -20,18 +20,24 @@ After a purchase at `S`, let `w` be the preceding gap and `u` the elapsed time s
 
 Use these expressions for intuition and inverse calibration. For example, to target premium `R` still present after `u`, solve `pts = R/[max(w,1)*(1-R*u/k)]` when `R*u<k`. The exact V1 bound for `u>0` is `quote − S ≤ floor(k/u)` in raw units. That permits a cap on the premium at a stated delay across all preceding gaps, while `k` also sets the opening decay. Exact verification uses integer offsets, integer division, one-second handling, and the deployed release’s validity checks.
 
-## Worked grid example
+## Signatures pricing rule
+
+For Sig set `"policy": "sig"` in the helper input. Each of `genesisPrice`, `genesisFloor`, `k` and `pts` must equal `10^n` for a nonnegative integer n in its raw unit. Convert ETH to integer wei exactly. A 0.001 ETH anchor with a 0.0001 ETH floor is eligible. A 0.003 ETH anchor is off-grid. With the first band, k = 10^17 and pts = 10^8, the actual opening quote is 1,000,900,900,900,900 wei and reaches 0.0005 ETH after 139 quiet seconds. This is an illustration. Only the four inputs follow the rule.
+
+The helper rejects an entire Sig input if any price or candidate is off-grid. Supply one admissible price band per call and retain the rejected proposals in the report. Check the owner’s operating bounds separately. Omitting the policy retains generic Core behavior.
+
+## Generic example for other auctions
 
 Illustrative intent. Open at `0.0055 ETH` with a starting floor of `0.005 ETH`. By one quiet minute, the ask should reach `0.00525 ETH` or lower. A purchase following a ten-minute wait should add about `0.000060 ETH` immediately. Treat that pump value as exact only if the owner asks for exactness.
 
-`k=3×10^16` wei·s hits the one-minute target exactly. Under a strict powers-of-ten grid with the same spread, the neighboring candidates are:
+`k=3×10^16` wei·s hits the one-minute target exactly. With only the coefficients constrained in this generic example, the neighboring candidates are:
 
 | `k` (wei·s) | `pts` (wei/s) | Opening premium half-time | Ask at 60 seconds | Initial premium after a 600-second gap | Premium 600 seconds after that sale | One-minute bound |
 |---:|---:|---:|---:|---:|---:|---|
 | `10^16` | `10^11` | 20 seconds | 0.005125 ETH | 0.000060241 ETH | 0.000013055 ETH | Pass |
 | `10^17` | `10^11` | 200 seconds | 0.005384615 ETH | 0.000060024 ETH | 0.000044131 ETH | Miss |
 
-An exact one-minute requirement admits neither row. Both pump values are rounded for display, and the owner decides whether they fit the intended tolerance. Powers of ten are applied to raw `k` and `pts`. Human-facing amounts can be decimal, such as `10^-2 ETH = 0.01 ETH = 10^16 wei`. A finite grid always makes its exponent range explicit.
+An exact one-minute requirement admits neither row. Both pump values are rounded for display, and the owner decides whether they fit the intended tolerance. Human-facing amounts can be decimal, such as `10^-2 ETH = 0.01 ETH = 10^16 wei`. A finite grid always makes its exponent range explicit.
 
 ## Evaluate the table with the integer model
 
